@@ -1,11 +1,29 @@
 # Mis Clientes
 
-App web para vendedores: registra clientes, recuerda cuándo escribirles (cumpleaños, seguimientos, mantenimientos, aniversarios de compra) y deja los mensajes de WhatsApp listos para enviar con un toque.
+Hice esta app para mi mamá, que vende carros y llevaba sus clientes en un cuaderno. Guarda los clientes, le recuerda a quién escribirle cada día y le deja el mensaje de WhatsApp listo para enviar.
 
-- **Funciona en cualquier dispositivo:** iPhone, Android y computador. Se instala como app desde el navegador.
-- **Gratis y sin servidor:** es una página estática (HTML, CSS y JavaScript). Se publica gratis en GitHub Pages.
-- **Datos privados:** cada persona que abre el link tiene sus propios datos, guardados solo en su dispositivo (`localStorage`). Nadie más los ve, ni siquiera tú como dueño del código.
-- **WhatsApp sin riesgo:** no usa APIs ni automatiza la cuenta. Abre WhatsApp con el chat y el mensaje ya escritos, y la persona toca "Enviar". Así el número no corre riesgo de bloqueo.
+**[Abrir la app](https://matthewssgss.github.io/mis-clientes/)** (para verla rápido, toca "Usar sin cuenta")
+
+![Inicio, clientes y mensajes en el celular](imagenes/pantallas.png)
+
+*Los clientes de la imagen son inventados.*
+
+## Qué hace
+
+- **Recordatorios:** cumpleaños, seguimientos, mantenimientos y aniversarios de compra.
+- **Mensajes de WhatsApp:** abre el chat con el texto ya escrito y la persona toca "Enviar". No automatiza la cuenta, así el número no corre riesgo de bloqueo.
+- **Del cuaderno a la app:** lee fotos de las hojas con IA y las convierte en una tabla para revisar. También recibe Excel, Word, PDF y contactos.
+- **Citas:** pruebas de manejo, visitas y entregas.
+- **Celular y computador:** se instala desde el navegador y también abre sin internet.
+- **Con o sin cuenta:** sin cuenta, los datos se quedan en el equipo. Con cuenta, se sincronizan entre equipos y cada usuario solo ve lo suyo.
+
+## Con qué está hecha
+
+HTML, CSS y JavaScript, sin frameworks. Supabase para las cuentas, la base de datos y los avisos. GitHub Pages para publicarla.
+
+**In English:** a client follow-up app I built for my mother, a car salesperson. It reminds her who to contact each day, prepares the WhatsApp message and turns photos of her paper notebook into client records.
+
+---
 
 ## Probarla en tu computador
 
