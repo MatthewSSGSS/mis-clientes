@@ -3,6 +3,7 @@
 //
 // Las rutas usan el "#" de la URL:
 //   #/hoy  #/clientes[/<etapa>]  #/cliente/<id>  #/mensajes[/<pestaña>]  #/ajustes
+//   #/biblioteca (solo cuentas autorizadas)
 // Para agregar una pantalla nueva: crea js/views/<nombre>.js con una función
 // `render(root, ctx)` y regístrala en RUTAS.
 // =============================================================================
@@ -13,6 +14,7 @@ import * as clientes from './views/clientes.js';
 import * as ficha from './views/ficha.js';
 import * as mensajes from './views/mensajes.js';
 import * as ajustes from './views/ajustes.js';
+import * as biblioteca from './views/biblioteca.js';
 import { mostrarBienvenida } from './views/bienvenida.js';
 import { abrirFormularioCliente } from './cliente-form.js';
 import { pendientesHoy } from './engine.js';
@@ -21,6 +23,7 @@ import { menuImportar } from './documentos.js';
 import { sesionCerrada, cerrarSesion, mostrarEntrada } from './sesion.js';
 import { actualizarInsignia } from './recordatorios.js';
 import * as nube from './nube.js';
+import * as bib from './biblioteca.js';
 import { mostrarAcceso, pedirNuevaContrasena, preguntarImportar } from './views/acceso.js';
 import { hojaAbierta, cerrarHoja, aviso, icon, temaOscuro, confirmar } from './ui.js';
 import { hoy as fechaHoy, primerNombre } from './util.js';
@@ -31,6 +34,7 @@ const RUTAS = {
   cliente:  { vista: ficha,    nav: 'clientes' },
   mensajes: { vista: mensajes, nav: 'mensajes' },
   ajustes:  { vista: ajustes,  nav: 'ajustes' },
+  biblioteca: { vista: biblioteca, nav: 'biblioteca' },
 };
 
 const $view = document.getElementById('view');
@@ -61,6 +65,7 @@ function render() {
   vista.render(root, { params: ruta.params, navegar, puedeVolver: () => navegaciones > 1 });
   $view.replaceChildren(root);
 
+  document.querySelector('[data-nav="biblioteca"]').hidden = !bib.tieneAcceso();
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const activo = a.dataset.nav === nav;
     a.classList.toggle('active', activo);
@@ -201,6 +206,7 @@ async function cerrarSesionCuenta() {
   });
   if (!ok) return;
   aviso('Cerrando sesión…', { icono: 'clock' });
+  await bib.olvidar(); // el material privado no se queda en el equipo
   await nube.desconectar();
   location.replace(location.pathname + location.search);
 }
@@ -211,10 +217,14 @@ let iniciado = false;
 /** Entra con una cuenta: sincroniza y muestra la app. */
 async function entrarConCuenta(usuario, { nuevo = false } = {}) {
   aviso('Cargando tus clientes…', { icono: 'clock', ms: 2500 });
-  await nube.conectar(usuario, { preguntarImportar });
+  await Promise.all([nube.conectar(usuario, { preguntarImportar }), bib.recordarAcceso()]);
   iniciado = true;
   aplicarTema();
   render();
+  bib.revisarAcceso().then((cambio) => {
+    if (!cambio) return;
+    if (escribiendoEnVista()) renderPendiente = true; else render();
+  }).catch(() => {});
   if (!store.ajustes().bienvenidaVista && !store.clientes().length) {
     mostrarBienvenida(() => render(), { nombre: usuario.user_metadata?.nombre || '', cuenta: true });
   } else if (nuevo) {

@@ -19,6 +19,7 @@ import { guardarRespaldo } from '../importar.js';
 import { menuImportar } from '../documentos.js';
 import { abrirRecordatorio } from '../recordatorios.js';
 import * as nube from '../nube.js';
+import { tieneAcceso } from '../biblioteca.js';
 import {
   icon, avatar, etapa as infoEtapa, categoria, badgeCategoria, vacio, botonTema, abrirHoja, cerrarHoja, aviso,
 } from '../ui.js';
@@ -97,6 +98,13 @@ export function render(root, { navegar }) {
           <button class="quick" data-agendar><span class="icon-badge" data-color="blue">${icon('calendar')}</span>Agendar cita</button>
         </div>
       </div>
+
+      ${tieneAcceso() ? `
+      <a class="list-item acceso-biblioteca" href="#/biblioteca">
+        <span class="icon-badge" data-color="red">${icon('book')}</span>
+        <span class="li-body"><b>Biblioteca Nissan</b><br><span class="small muted">Busca en tus lecciones y comparativos</span></span>
+        ${icon('chev-r', 'chev')}
+      </a>` : ''}
 
       ${avisos(a, clientes, mostrarPasos)}
 

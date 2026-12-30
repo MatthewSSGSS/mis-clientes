@@ -7,6 +7,7 @@ App web estática ("Mis Clientes") para seguimiento de clientes de una vendedora
 - **Backend: Supabase** (proyecto "Agenda"), opcional para el usuario. Modo sin cuenta: `localStorage` clave `misclientes:datos`. Modo cuenta: copia local en `misclientes:cuenta:<uid>`, sincronizada con la tabla `datos_usuario` (jsonb + `version`). Ver `js/nube.js`, `js/sincro.js` y `supabase/`.
 - Cualquier cambio en la forma de los datos requiere subir `SCHEMA` y agregar un paso en `MIGRACIONES` (`js/store.js`). Nunca romper datos existentes. Todo lo que se guarde debe llevar `actualizado`, y lo que se borre debe pasar por `marcarBorrado` (si no, la sincronización lo resucita).
 - `privado/` tiene secretos y está en `.gitignore`: nunca subirlo ni mostrar su contenido.
+- **Biblioteca Nissan** (`js/biblioteca.js`): material de capacitación con reproducción prohibida. El repositorio es público: nunca subir diapositivas, sus textos ni correos autorizados. Vive en Supabase Storage (`supabase/biblioteca.sql`).
 - **WhatsApp solo por enlaces** (`whatsapp://send` en móvil, `wa.me` en escritorio). No usar APIs no oficiales que automaticen la cuenta (riesgo de bloqueo del número).
 - **Gratis.** Nada que requiera pago.
 - Textos de la interfaz y comentarios del código **en español** (es-CO, tuteo). Nombres de funciones y variables en español, como el resto del código.

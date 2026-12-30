@@ -10,7 +10,7 @@
 // ARCHIVOS y cambia VERSION.
 // =============================================================================
 
-const VERSION = 'v23';
+const VERSION = 'v24';
 const CACHE = `mis-clientes-${VERSION}`;
 
 const ARCHIVOS = [
@@ -34,6 +34,7 @@ const ARCHIVOS = [
   './js/sesion.js',
   './js/nube.js',
   './js/sincro.js',
+  './js/biblioteca.js',
   './js/views/acceso.js',
   './js/cuaderno.js',
   './js/formato.js',
@@ -44,6 +45,7 @@ const ARCHIVOS = [
   './js/views/ficha.js',
   './js/views/mensajes.js',
   './js/views/ajustes.js',
+  './js/views/biblioteca.js',
   './js/views/bienvenida.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -154,6 +156,9 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (!url.protocol.startsWith('http')) return;
+  // Lo de la nube es privado de cada cuenta: nunca se guarda aquí (ni las imágenes de la
+  // biblioteca, que terminan en .jpg; esas las guarda y las borra js/biblioteca.js)
+  if (url.hostname.endsWith('.supabase.co')) return;
 
   if (esEstatico(url)) {
     // Primero la copia guardada
