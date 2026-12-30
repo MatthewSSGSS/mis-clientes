@@ -4,7 +4,7 @@
 // este es el archivo. Cada vez que publiques cambios, sube APP_VERSION.
 // =============================================================================
 
-export const APP_VERSION = '2.9.0';
+export const APP_VERSION = '3.0.0';
 
 // Nube (Supabase): cuentas, sincronización y notificaciones.
 // La URL y la clave "publishable" son públicas: está bien que vayan aquí.
@@ -23,9 +23,9 @@ export const NUBE = {
 };
 
 // Etapas del proceso de venta. El orden importa (así se muestran).
-// color: blue | violet | amber | green | red | pink | gray
+// color: acero | blue | violet | amber | green | red | pink | gray
 export const ETAPAS = [
-  { id: 'nuevo',      nombre: 'Nuevo',      color: 'blue' },
+  { id: 'nuevo',      nombre: 'Nuevo',      color: 'acero' },
   { id: 'cotizado',   nombre: 'Cotizado',   color: 'violet' },
   { id: 'negociando', nombre: 'Negociando', color: 'amber' },
   { id: 'vendido',    nombre: 'Vendido',    color: 'green' },
@@ -39,7 +39,7 @@ export const CATEGORIAS = [
   { id: 'cumpleanos',  nombre: 'Cumpleaños',        icon: 'gift',     color: 'pink' },
   { id: 'seguimiento', nombre: 'Seguimiento',       icon: 'clock',    color: 'blue' },
   { id: 'recordatorio',nombre: 'Recordatorios',     icon: 'bell',     color: 'amber' },
-  { id: 'ofertas',     nombre: 'Ofertas',           icon: 'tag',      color: 'red' },
+  { id: 'ofertas',     nombre: 'Ofertas',           icon: 'tag',      color: 'blue' },
   { id: 'postventa',   nombre: 'Postventa',         icon: 'wrench',   color: 'green' },
   { id: 'especiales',  nombre: 'Fechas especiales', icon: 'sparkles', color: 'violet' },
 ];
@@ -265,10 +265,11 @@ export const CONSEJOS = [
 
 // Fotos usadas en la app (carpeta img/). Créditos: Unsplash (licencia libre).
 export const FOTOS = {
-  hoy: ['qashqai-atardecer.jpg', 'gtr-naranja.jpg', 'frontier-negra.jpg', 'navara-nieve.jpg', 'xterra-montana.jpg', 'gtr-negro.jpg', 'volante.jpg'],
   clientes: 'frontier-negra.jpg',
   ficha: 'qashqai-atardecer.jpg',
   mensajes: 'gtr-naranja.jpg',
+  carros: 'qashqai-atardecer.jpg',
+  biblioteca: 'gtr-negro.jpg',
+  aprender: 'volante.jpg',
   ajustes: 'volante.jpg',
-  bienvenida: 'gtr-negro.jpg',
 };

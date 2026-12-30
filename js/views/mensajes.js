@@ -10,7 +10,7 @@ import {
   DESCRIPCION_REGLAS, REPETICIONES, destinatarios, proximaFecha, avanceProgramado, llenarTexto,
 } from '../engine.js';
 import {
-  icon, avatar, categoria, badgeCategoria, abrirHoja, cerrarHoja, confirmar, aviso, vacio, botonTema, botonInicio,
+  icon, avatar, categoria, badgeCategoria, abrirHoja, cerrarHoja, confirmar, aviso, vacio, cabecera,
 } from '../ui.js';
 import { esc, hoy, relativo, fechaCorta, plural, norm, sumarDias } from '../util.js';
 
@@ -36,15 +36,7 @@ export function render(root, { params }) {
   const tab = TABS.some((t) => t.id === params[0]) ? params[0] : 'programados';
 
   root.innerHTML = `
-    <header class="hero hero-sm">
-      ${botonInicio()}${botonTema()}
-      <img class="hero-img" src="img/${FOTOS.mensajes}" alt="">
-      <div class="hero-inner">
-        <h1>Mensajes</h1>
-        <p>Escribe tu mensaje y elige cuándo enviarlo. Ese día te aparece en Inicio listo para mandar por WhatsApp.</p>
-      </div>
-      <span class="photo-credit">Foto: Unsplash</span>
-    </header>
+    ${cabecera({ titulo: 'Mensajes', sub: 'Escríbelo hoy. Ese día te sale en Inicio, listo para WhatsApp.', foto: FOTOS.mensajes })}
     <div class="page">
       <nav class="segmented mt-16" aria-label="Tipo de mensajes">
         ${TABS.map((t) => `<a href="#/mensajes/${t.id}" class="${t.id === tab ? 'on' : ''}" ${t.id === tab ? 'aria-current="page"' : ''}>${t.nombre}</a>`).join('')}
@@ -85,7 +77,7 @@ function tabProgramados(el) {
             </button>`;
         }).join('')}
       </div>` : `
-      ${vacio({ icono: 'calendar', color: 'red', titulo: 'Nada programado todavía', texto: 'Escribe un saludo, una oferta o un recordatorio y elige el día. Toca una idea para empezar:' })}
+      ${vacio({ icono: 'calendar', color: 'blue', titulo: 'Nada programado todavía', texto: 'Escribe un saludo, una oferta o un recordatorio y elige el día. Toca una idea para empezar:' })}
       <div class="grouped">
         ${ideas().map((it, i) => `
           <button class="g-row" data-idea="${i}">

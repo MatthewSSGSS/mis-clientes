@@ -1,14 +1,16 @@
 // =============================================================================
 // views/hoy.js — Pantalla de Inicio.
-//   Columna principal: buscador, accesos rápidos, primeros pasos, mensajes
-//   para hoy y clientes que se están enfriando.
-//   Columna lateral (debajo en celular): meta del mes, próximos días,
-//   embudo de clientes, actividad reciente y consejo del día.
+//   Arriba: saludo sobre un video y un tablero (citas, mensajes por enviar y ventas), buscador de toda la app
+//   y accesos rápidos.
+//   Columna principal: citas y mensajes de hoy, clientes que se están enfriando,
+//   carros y primeros pasos.
+//   Columna lateral (debajo en celular), en tres pestañas: Agenda (lo que viene),
+//   Números (meta, negociación y embudo) y Actividad (lo último y un consejo).
 // =============================================================================
 
 import * as store from '../store.js';
 import {
-  ETAPAS, ETAPAS_ACTIVAS, FOTOS, DIAS_RECORDAR_RESPALDO, DIAS_ENFRIANDO, CATEGORIAS, CONSEJOS,
+  ETAPAS, ETAPAS_ACTIVAS, DIAS_RECORDAR_RESPALDO, DIAS_ENFRIANDO, CONSEJOS,
 } from '../config.js';
 import { pendientesHoy, proximos, dineroCorto, documentosPendientes } from '../engine.js';
 import { citasDeHoy, proximasCitas, filaCita, conectarCitas, abrirFormularioCita } from '../citas.js';
@@ -19,16 +21,27 @@ import { guardarRespaldo } from '../importar.js';
 import { menuImportar } from '../documentos.js';
 import { abrirRecordatorio } from '../recordatorios.js';
 import * as nube from '../nube.js';
-import { tieneAcceso } from '../biblioteca.js';
+import { conectarBuscador } from '../buscar.js';
+import { LECCIONES, terminadas } from '../tutorial.js';
+import { practicar } from './aprender.js';
+import { tiraCarros } from './carros.js';
+import { videoFondo, conectarFondos, fondoDelDia } from '../videos.js';
 import {
   icon, avatar, etapa as infoEtapa, categoria, badgeCategoria, vacio, botonTema, abrirHoja, cerrarHoja, aviso,
 } from '../ui.js';
 import {
-  esc, norm, hoy, saludo, fechaLarga, relativo, cuando, primerNombre, plural, nombreMes, sumarDias,
-  esIOS, esMovil, esInstalada, diasEntre, fechaStr, telefonoBonito,
+  esc, hoy, saludo, fechaLarga, relativo, cuando, primerNombre, plural, nombreMes, sumarDias,
+  esIOS, esMovil, esInstalada, diasEntre, fechaStr,
 } from '../util.js';
 
 let verTodosProximos = false;
+let verTodosHoy = false;
+let panel = 'agenda'; // pestaña abierta de "Tu negocio"
+const PANELES = [
+  { id: 'agenda', nombre: 'Agenda', icono: 'calendar' },
+  { id: 'numeros', nombre: 'Números', icono: 'star' },
+  { id: 'actividad', nombre: 'Actividad', icono: 'clock' },
+];
 
 export function render(root, { navegar }) {
   const a = store.ajustes();
@@ -37,7 +50,6 @@ export function render(root, { navegar }) {
   const prox = clientes.length ? proximos() : [];
   const h = hoy();
   const mes = h.slice(0, 7);
-  const foto = FOTOS.hoy[new Date().getDay() % FOTOS.hoy.length];
 
   const activos = clientes.filter((c) => ETAPAS_ACTIVAS.includes(c.etapa)).length;
   const ventasMes = clientes.filter((c) => c.etapa === 'vendido' && (c.fechaCompra || '').startsWith(mes)).length;
@@ -49,93 +61,87 @@ export function render(root, { navegar }) {
   const citasHoy = citasDeHoy();
   const citasProx = proximasCitas(7);
 
-  let resumen;
-  const nCitas = citasHoy.filter((ct) => ct.fecha === h).length;
-  if (!clientes.length) resumen = 'Empecemos: registra tu primer cliente y la app se encarga de recordarte cuándo escribirle.';
-  else if (items.length || nCitas) {
-    resumen = `Hoy tienes ${[nCitas && plural(nCitas, 'cita', 'citas'), items.length && plural(items.length, 'mensaje para enviar', 'mensajes para enviar')].filter(Boolean).join(' y ')}.`;
-  } else resumen = 'Todo al día. No tienes mensajes pendientes. ✨';
+  // Tablero: lo que falta hoy en el centro; citas y ventas a los lados
+  const nCitas = citasHoy.length;
+  const citasHechas = store.citas().filter((ct) => ct.estado === 'hecha' && ct.fecha === h).length;
+  const enviadosHoy = store.envios().filter((e) => e.estado === 'enviado' && fechaStr(new Date(e.fecha)) === h).length;
+  const meta = Number(a.metaVentas) || 0;
+  const porFecha = [...items].sort((x, y) => x.fecha.localeCompare(y.fecha)); // lo atrasado primero
+  const listas = terminadas().length;
+
+  // Con clientes van debajo de lo de hoy, para que lo primero sea a quién escribirle
+  const practica = listas < LECCIONES.length && (!clientes.length || listas || clientes.every((c) => c.ejemplo) || mostrarPasos);
+  const ayudas = (practica ? tarjetaAprender(listas) : '') + avisos(a, clientes, mostrarPasos);
 
   root.innerHTML = `
     <header class="hero hero-home">
-      <img class="hero-img" src="img/${foto}" alt="" fetchpriority="high">
+      ${videoFondo(fondoDelDia())}
       <div class="hero-top"><span class="hero-date">${esc(fechaLarga(h))}</span>${botonTema()}</div>
-      <div class="hero-inner hero-inner-wide">
+      <div class="hero-inner hero-inner-wide ${clientes.length ? 'con-tablero' : ''}">
         <h1>${esc(saludo())}${nombre ? `, ${esc(nombre)}` : ''}</h1>
-        <p>${esc(resumen)}</p>
-        <div class="hero-cta">
-          ${items.length ? `<button class="btn btn-wa btn-lg" data-serie>${icon('send')} Empezar a enviar (${items.length})</button>` : ''}
-          ${!clientes.length ? `
-            <button class="btn btn-primary btn-lg" data-nuevo>${icon('plus')} Registrar cliente</button>
-            <button class="btn btn-glass btn-lg" data-importar>${icon('upload')} Pasar mis clientes</button>` : ''}
+        ${clientes.length ? `
+        <div class="tablero">
+          ${dial({ valor: nCitas, nombre: nCitas === 1 ? 'cita hoy' : 'citas hoy', parte: nCitas / (citasHechas + nCitas), abre: `button type="button" ${nCitas ? 'data-ver-citas' : 'data-agendar'}` })}
+          ${dial({
+            valor: items.length || icon('check'), nombre: items.length ? (items.length === 1 ? 'mensaje por enviar' : 'mensajes por enviar') : 'Estás al día',
+            parte: items.length ? items.length / (enviadosHoy + items.length) : 1, listo: !items.length, grande: true, abre: `button type="button" data-serie ${items.length ? '' : 'disabled'}`,
+          })}
+          ${dial({ valor: ventasMes, nombre: ventasMes === 1 ? 'venta este mes' : 'ventas este mes', parte: meta ? ventasMes / meta : Math.min(1, ventasMes), abre: 'a href="#/clientes/vendido"' })}
         </div>
+        ${items.length ? `<div class="hero-cta"><button class="btn btn-wa btn-lg" data-serie>${icon('send')} ${items.length === 1 ? 'Enviar el mensaje' : `Enviar los ${items.length} mensajes`}</button></div>` : ''}` : `
+        <p>Empecemos: registra tu primer cliente y la app se encarga de recordarte cuándo escribirle.</p>
+        <div class="hero-cta">
+          <button class="btn btn-primary btn-lg" data-nuevo>${icon('plus')} Registrar cliente</button>
+          <button class="btn btn-glass btn-lg" data-importar>${icon('upload')} Pasar mis clientes</button>
+        </div>`}
       </div>
-      <span class="photo-credit">Foto: Unsplash</span>
     </header>
 
     <div class="page page-wide">
-      ${clientes.length ? `
-      <div class="stats">
-        <a class="stat" href="#/clientes" data-color="blue"><span class="stat-label">${icon('users')} En proceso</span><span class="stat-value">${activos}</span></a>
-        <a class="stat" href="#/clientes/vendido" data-color="green"><span class="stat-label">${icon('star')} Ventas del mes</span><span class="stat-value">${ventasMes}</span></a>
-        <button class="stat" data-serie data-color="red" ${items.length ? '' : 'disabled'}><span class="stat-label">${icon('send')} Para hoy</span><span class="stat-value">${items.length}</span></button>
-        <div class="stat" data-color="pink"><span class="stat-label">${icon('gift')} Cumples del mes</span><span class="stat-value">${cumplesMes}</span></div>
-      </div>` : ''}
-
-      <div class="home-tools ${clientes.length ? '' : 'sin-stats'}">
-        ${clientes.length ? `
-        <div class="home-search">
-          <label class="search">
-            ${icon('search')}<span class="sr-only">Buscar cliente</span>
-            <input class="input" type="search" placeholder="Buscar un cliente por nombre, celular o carro…" data-buscar autocomplete="off" enterkeyhint="search">
-          </label>
-          <div class="search-results" data-resultados hidden></div>
-        </div>` : ''}
-        <div class="quick-grid">
-          <button class="quick" data-venta><span class="icon-badge" data-color="green">${icon('star')}</span>Registrar venta</button>
-          <button class="quick" data-importar><span class="icon-badge" data-color="amber">${icon('upload')}</span>Pasar clientes</button>
-          <button class="quick" data-programar><span class="icon-badge" data-color="violet">${icon('send')}</span>Programar mensaje</button>
-          <button class="quick" data-agendar><span class="icon-badge" data-color="blue">${icon('calendar')}</span>Agendar cita</button>
-        </div>
+      <div class="home-search">
+        <label class="search">
+          ${icon('search')}<span class="sr-only">Buscar en toda la app</span>
+          <input class="input" type="search" placeholder="Busca un cliente, una cita, un carro…" data-buscar autocomplete="off" enterkeyhint="search">
+        </label>
+        <div class="search-results" data-resultados hidden></div>
       </div>
 
-      ${tieneAcceso() ? `
-      <a class="list-item acceso-biblioteca" href="#/biblioteca">
-        <span class="icon-badge" data-color="red">${icon('book')}</span>
-        <span class="li-body"><b>Biblioteca Nissan</b><br><span class="small muted">Carros en 3D, lecciones y código QR</span></span>
-        ${icon('chev-r', 'chev')}
-      </a>` : ''}
+      <div class="quick-grid">
+        <button class="quick" data-venta><span class="icon-badge">${icon('star')}</span>Registrar venta</button>
+        <button class="quick" data-agendar><span class="icon-badge">${icon('calendar')}</span>Agendar cita</button>
+        <button class="quick" data-programar><span class="icon-badge">${icon('send')}</span>Programar mensaje</button>
+        <button class="quick" data-importar><span class="icon-badge">${icon('upload')}</span>Pasar clientes</button>
+      </div>
 
-      ${avisos(a, clientes, mostrarPasos)}
+      ${avisoGuardado()}
+      ${clientes.length ? '' : ayudas}
 
       <div class="home-grid">
         <div class="home-main">
           ${citasHoy.length ? `
           <section class="section">
             <div class="section-head">
-              <h2 class="section-title">Citas de hoy</h2>
+              <h2 class="section-title" data-citas-hoy>Citas de hoy</h2>
               <span class="section-sub">${plural(citasHoy.length, 'cita', 'citas')}</span>
             </div>
             <div class="list">${citasHoy.map((ct) => filaCita(ct)).join('')}</div>
           </section>` : ''}
-          ${(() => {
-            const paraHoy = clientes.length ? `
-              <section class="section">
-                <div class="section-head">
-                  <h2 class="section-title">Para hoy</h2>
-                  ${items.length > 1 ? `<button class="link-btn" data-serie>Enviar todos</button>` : ''}
-                </div>
-                ${items.length ? grupos(items) : `
-                  <div class="card al-dia">
-                    <img src="img/mini/navara-nieve.jpg" alt="" loading="lazy">
-                    <div class="li-body"><b>${icon('check', 'i-sm')} Estás al día</b>
-                      <span class="small muted">Cuando haya cumpleaños, seguimientos u ofertas programadas, aparecerán aquí.</span></div>
-                  </div>`}
-              </section>` : '';
-            const tarjeta = mostrarPasos ? tarjetaPasos(pasos) : '';
-            // Si hay mensajes pendientes, eso va primero
-            return items.length ? paraHoy + tarjeta : tarjeta + paraHoy;
-          })()}
+          ${clientes.length ? `
+          <section class="section">
+            <div class="section-head">
+              <h2 class="section-title">Mensajes para hoy</h2>
+              ${items.length ? `<span class="section-sub">${plural(items.length, 'mensaje', 'mensajes')}</span>` : ''}
+            </div>
+            ${items.length ? `<div class="list">${(verTodosHoy ? porFecha : porFecha.slice(0, 5)).map(tarea).join('')}</div>
+              ${porFecha.length > 5 ? `<button class="btn btn-ghost btn-block mt-8" data-ver-hoy>${verTodosHoy ? 'Ver menos' : `Ver los ${porFecha.length}`}</button>` : ''}` : `
+              <div class="card al-dia">
+                <span class="al-dia-ic">${icon('check')}</span>
+                <div class="li-body"><b>Estás al día</b>
+                  <span class="small muted">Cuando haya cumpleaños, seguimientos u ofertas programadas, aparecerán aquí.</span></div>
+              </div>`}
+          </section>` : ''}
+
+          ${clientes.length ? ayudas : ''}
 
           ${frios.length ? `
           <section class="section">
@@ -147,52 +153,75 @@ export function render(root, { navegar }) {
             ${frios.length > 5 ? `<a class="btn btn-ghost btn-block mt-8" href="#/clientes">Ver ${frios.length - 5} más en Clientes</a>` : ''}
           </section>` : ''}
 
-          ${!clientes.length ? comoFunciona() : ''}
+          <section class="section">
+            <div class="section-head"><h2 class="section-title">Muestra un carro</h2><a class="link-btn" href="#/carros">Ver los videos</a></div>
+            ${tiraCarros()}
+          </section>
+
+          ${mostrarPasos ? tarjetaPasos(pasos) : ''}
         </div>
 
         <aside class="home-side">
-          ${tarjetaMeta(a, ventasMes, h)}
-
-          ${tarjetaNegociaciones(clientes, mes)}
-
-          ${citasProx.length ? `
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">Próximas citas</h2>
-              <button class="link-btn" data-agendar>+ Agendar</button>
-            </div>
-            <div class="list">${citasProx.slice(0, 5).map((ct) => filaCita(ct, { mostrarFecha: true })).join('')}</div>
-          </section>` : ''}
-
-          ${prox.length ? `
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">Próximos días</h2>
-              <span class="section-sub">${plural(prox.length, 'mensaje', 'mensajes')}</span>
-            </div>
-            <div class="grouped">
-              ${(verTodosProximos ? prox : prox.slice(0, 5)).map(filaProximo).join('')}
-              ${prox.length > 5 ? `<button class="g-row" data-ver-prox style="justify-content:center;color:var(--accent);font-weight:700">${verTodosProximos ? 'Ver menos' : `Ver los ${prox.length}`}</button>` : ''}
-            </div>
-          </section>` : ''}
-
           ${clientes.length ? `
-          <section class="section">
-            <div class="section-head"><h2 class="section-title">Tus clientes</h2><a class="link-btn" href="#/clientes">Ver todos</a></div>
-            <div class="card card-pad">${embudo(clientes)}</div>
-          </section>` : ''}
+          <div class="segmented panel-tabs" role="group" aria-label="Tu negocio">
+            ${PANELES.map((p) => `<button type="button" data-panel="${p.id}" class="${panel === p.id ? 'on' : ''}" aria-pressed="${panel === p.id}">${icon(p.icono, 'i-sm')} ${p.nombre}</button>`).join('')}
+          </div>` : ''}
 
-          ${actividad(clientes)}
-
-          <section class="section">
-            <div class="card card-pad consejo">
-              <div class="hstack">
-                <img class="thumb thumb-sm" src="img/mini/volante-sq.jpg" alt="" loading="lazy">
-                <div class="li-body"><b>Consejo del día</b><span class="small muted">${icon('sparkles', 'i-sm')} Para vender más</span></div>
+          <div data-en="agenda" ${clientes.length && panel !== 'agenda' ? 'hidden' : ''}>
+            ${!clientes.length ? '' : citasProx.length ? `
+            <section class="section">
+              <div class="section-head">
+                <h2 class="section-title">Próximas citas</h2>
+                <button class="link-btn" data-agendar>+ Agendar</button>
               </div>
-              <p class="mt-12">${esc(consejoDelDia())}</p>
-            </div>
-          </section>
+              <div class="list">${citasProx.slice(0, 5).map((ct) => filaCita(ct, { mostrarFecha: true })).join('')}</div>
+            </section>` : `
+            <section class="section">
+              <div class="card al-dia"><span class="al-dia-ic" data-color="blue">${icon('calendar')}</span>
+                <div class="li-body"><b>Sin citas esta semana</b><span class="small muted">¿Alguien quiere una prueba de manejo?</span></div>
+                <button class="btn btn-sm btn-outline" data-agendar>Agendar</button></div>
+            </section>`}
+
+            ${prox.length ? `
+            <section class="section">
+              <div class="section-head">
+                <h2 class="section-title">Mensajes que vienen</h2>
+                <span class="section-sub">${plural(prox.length, 'mensaje', 'mensajes')}</span>
+              </div>
+              <div class="grouped">
+                ${(verTodosProximos ? prox : prox.slice(0, 5)).map(filaProximo).join('')}
+                ${prox.length > 5 ? `<button class="g-row g-mas" data-ver-prox>${verTodosProximos ? 'Ver menos' : `Ver los ${prox.length}`}</button>` : ''}
+              </div>
+            </section>` : ''}
+          </div>
+
+          <div data-en="numeros" ${clientes.length && panel !== 'numeros' ? 'hidden' : ''}>
+            ${clientes.length ? `
+            <div class="stats dos section section-first">
+              <a class="stat" href="#/clientes"><span class="stat-value">${activos}</span><span class="stat-label">En proceso</span></a>
+              <a class="stat" href="#/mensajes/automaticos"><span class="stat-value">${cumplesMes}</span><span class="stat-label">Cumplen años este mes</span></a>
+            </div>` : ''}
+            ${tarjetaMeta(a, ventasMes, h)}
+            ${tarjetaNegociaciones(clientes, mes)}
+            ${clientes.length ? `
+            <section class="section">
+              <div class="section-head"><h2 class="section-title">Tus clientes</h2><a class="link-btn" href="#/clientes">Ver todos</a></div>
+              <div class="card card-pad">${embudo(clientes)}</div>
+            </section>` : ''}
+          </div>
+
+          <div data-en="actividad" ${clientes.length && panel !== 'actividad' ? 'hidden' : ''}>
+            ${actividad(clientes)}
+            <section class="section">
+              <div class="card card-pad consejo">
+                <div class="hstack">
+                  <span class="icon-badge" data-color="amber">${icon('sparkles')}</span>
+                  <div class="li-body"><b>Consejo del día</b><span class="small muted">Para vender más</span></div>
+                </div>
+                <p class="mt-12">${esc(consejoDelDia())}</p>
+              </div>
+            </section>
+          </div>
         </aside>
       </div>
     </div>`;
@@ -206,6 +235,11 @@ export function render(root, { navegar }) {
   root.querySelectorAll('[data-agendar]').forEach((b) => b.addEventListener('click', () => abrirFormularioCita()));
   conectarCitas(root);
   root.querySelectorAll('[data-respaldo]').forEach((b) => b.addEventListener('click', () => guardarRespaldo()));
+  root.querySelector('[data-ver-hoy]')?.addEventListener('click', () => { verTodosHoy = !verTodosHoy; render(root, { navegar }); });
+  root.querySelector('[data-ver-citas]')?.addEventListener('click', () => {
+    const t = root.querySelector('[data-citas-hoy]');
+    window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 20, behavior: 'smooth' });
+  });
   root.querySelector('[data-ver-prox]')?.addEventListener('click', () => { verTodosProximos = !verTodosProximos; render(root, { navegar }); });
   root.querySelector('[data-ocultar-pasos]')?.addEventListener('click', () => {
     store.actualizarAjustes({ ocultarPasos: true });
@@ -229,42 +263,41 @@ export function render(root, { navegar }) {
     store.guardarCliente(c);
     aviso(`${primerNombre(c.nombre)} te aparecerá mañana`);
   }));
-  conectarBuscador(root, navegar);
+  root.querySelectorAll('[data-panel]').forEach((b) => b.addEventListener('click', () => {
+    panel = b.dataset.panel;
+    root.querySelectorAll('[data-panel]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    root.querySelectorAll('[data-en]').forEach((x) => { x.hidden = x.dataset.en !== panel; });
+  }));
+  root.querySelector('[data-practicar]')?.addEventListener('click', (e) => practicar(e.currentTarget.dataset.practicar, () => { if (root.isConnected) render(root, { navegar }); }));
+  conectarBuscador(root.querySelector('[data-buscar]'), root.querySelector('[data-resultados]'));
+  conectarFondos(root);
 }
 
-// --- Buscador con resultados al instante --------------------------------------
-function conectarBuscador(root, navegar) {
-  const input = root.querySelector('[data-buscar]');
-  const caja = root.querySelector('[data-resultados]');
-  if (!input) return;
-  const pintar = () => {
-    const q = norm(input.value);
-    const qDig = input.value.replace(/\D/g, '');
-    if (!q) { caja.hidden = true; return; }
-    const res = store.clientes().filter((c) =>
-      norm(c.nombre).includes(q) || norm(c.vehiculoInteres).includes(q) || norm(c.vehiculoComprado).includes(q) ||
-      (qDig.length >= 3 && String(c.telefono).replace(/\D/g, '').includes(qDig))).slice(0, 6);
-    caja.innerHTML = res.length
-      ? res.map((c) => `
-        <a class="g-row" href="#/cliente/${c.id}">
-          ${avatar(c.nombre)}
-          <div class="li-body"><div class="li-title">${esc(c.nombre)}</div>
-            <div class="li-sub">${esc([c.vehiculoComprado || c.vehiculoInteres, telefonoBonito(c.telefono)].filter(Boolean).join(' · '))}</div></div>
-          <span class="pill" data-color="${infoEtapa(c.etapa).color}">${esc(infoEtapa(c.etapa).nombre)}</span>
-        </a>`).join('')
-      : `<div class="g-row"><div class="li-body"><b>No encontré "${esc(input.value)}"</b><span class="small muted">¿Es un cliente nuevo?</span></div>
-          <button class="btn btn-primary btn-sm" data-registrar>${icon('plus', 'i-sm')} Registrar</button></div>`;
-    caja.hidden = false;
-    caja.querySelector('[data-registrar]')?.addEventListener('click', () => {
-      const nombre = input.value.trim();
-      abrirFormularioCliente(null, { campos: { nombre: /\d/.test(nombre) ? '' : nombre, telefono: /\d{6,}/.test(nombre.replace(/\D/g, '')) ? nombre : '' } });
-    });
-  };
-  input.addEventListener('input', pintar);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { const primero = caja.querySelector('a.g-row'); if (primero) navegar(primero.getAttribute('href')); }
-    if (e.key === 'Escape') { input.value = ''; pintar(); }
-  });
+// --- Tablero --------------------------------------------------------------------------
+const ARCO = (r) => { const d = r * Math.SQRT1_2; return `M${60 - d} ${60 + d}A${r} ${r} 0 1 1 ${60 + d} ${60 + d}`; };
+/** Un reloj del tablero. `parte` (0 a 1) es lo encendido: en citas y mensajes, lo que
+    falta (se va apagando al avanzar); en ventas, lo que va de la meta.  `abre` es la etiqueta y sus atributos. */
+function dial({ valor, nombre, parte, grande = false, listo = false, abre }) {
+  const p = Math.round(Math.max(0, Math.min(1, parte || 0)) * 100);
+  return `
+    <${abre} class="dial ${grande ? 'dial-g' : ''}" ${listo ? 'style="--d:#3ddc97"' : ''}>
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <path class="dial-f" d="${ARCO(54)}"/><path class="dial-m" d="${ARCO(46)}" pathLength="100"/>
+        ${p ? `<path class="dial-v" d="${ARCO(54)}" pathLength="100" stroke-dasharray="${p} 200" style="--p:${p}"/>` : ''}
+      </svg>
+      <span class="dial-n"><b>${valor}</b></span><span class="dial-t">${nombre}</span>
+    </${abre.split(' ')[0]}>`;
+}
+
+// --- Practicar -------------------------------------------------------------------
+function tarjetaAprender(listas) {
+  const sig = LECCIONES.find((l) => !terminadas().includes(l.id));
+  return `
+    <section class="aprende">
+      <div class="li-body"><b>${listas ? 'Sigue practicando' : '¿Primera vez aquí?'}</b>
+        <span class="small">${listas ? `Llevas ${listas} de ${LECCIONES.length} lecciones` : 'Practica con personas inventadas, tocando la pantalla'}</span></div>
+      <button class="btn btn-primary" type="button" data-practicar="${sig.id}">${icon('play', 'i-sm')} ${listas ? 'Seguir' : 'Practicar'}</button>
+    </section>`;
 }
 
 // --- Primeros pasos ------------------------------------------------------------
@@ -346,7 +379,7 @@ function tarjetaMeta(a, ventas, h) {
     return `
       <section class="section section-first">
         <button class="card card-pad meta-card meta-vacia" data-meta>
-          <img class="thumb" src="img/mini/qashqai-atardecer-sq.jpg" alt="" loading="lazy">
+          <span class="aro" style="--p:0">${icon('flag')}</span>
           <div class="li-body"><b>Ponte una meta para ${esc(mesNombre)}</b><span class="small muted">¿Cuántos carros quieres vender este mes?</span></div>
           ${icon('chev-r', 'chev')}
         </button>
@@ -358,12 +391,11 @@ function tarjetaMeta(a, ventas, h) {
     <section class="section section-first">
       <div class="card card-pad meta-card">
         <div class="hstack">
-          <img class="thumb" src="img/mini/qashqai-atardecer-sq.jpg" alt="" loading="lazy">
+          <span class="aro ${pct >= 100 ? 'ok' : ''}" style="--p:${pct}"><b>${Math.round(pct)}%</b></span>
           <div class="li-body"><b>Meta de ${esc(mesNombre)}</b><span class="small muted">${ventas} de ${meta} ${meta === 1 ? 'venta' : 'ventas'}</span></div>
           <button class="btn btn-ghost btn-sm" data-meta>Cambiar</button>
         </div>
-        <div class="meta-bar mt-12 ${pct >= 100 ? 'ok' : ''}"><span style="width:${Math.max(pct, 3)}%"></span></div>
-        <p class="small mt-8" style="font-weight:600">${faltan ? `Te ${faltan === 1 ? 'falta 1 venta' : `faltan ${faltan} ventas`}. ¡Tú puedes! 💪` : '¡Meta cumplida! 🎉'}</p>
+        <p class="small mt-12" style="font-weight:600">${faltan ? `Te ${faltan === 1 ? 'falta 1 venta' : `faltan ${faltan} ventas`}. ¡Tú puedes! 💪` : '¡Meta cumplida! 🎉'}</p>
       </div>
     </section>`;
 }
@@ -413,7 +445,7 @@ function tarjetaNegociaciones(clientes, mes) {
     <section class="section">
       <div class="card card-pad neg-resumen">
         <div class="hstack">
-          <img class="thumb" src="img/mini/frontier-negra-sq.jpg" alt="" loading="lazy">
+          <span class="icon-badge" data-color="green">${icon('tag')}</span>
           <div class="li-body"><span class="small muted">En negociación</span><b class="neg-total">${esc(dineroCorto(suma(abiertas)))}</b>
             <span class="small muted">${plural(abiertas.length, 'cliente', 'clientes')}${credito.length ? ` · ${credito.length} con crédito` : ''}</span></div>
         </div>
@@ -461,19 +493,6 @@ function consejoDelDia() {
 }
 
 // --- Piezas existentes ------------------------------------------------------------
-function grupos(items) {
-  return CATEGORIAS.map((cat) => {
-    const del = items.filter((it) => it.categoria === cat.id);
-    if (!del.length) return '';
-    return `
-      <div class="group-label" data-color="${cat.color}">${icon(cat.icon)} ${esc(cat.nombre)} <span class="count">${del.length}</span></div>
-      <div class="list">${del.map(tarea).join('')}</div>`;
-  }).join('') + (() => {
-    const otros = items.filter((it) => !CATEGORIAS.some((c) => c.id === it.categoria));
-    return otros.length ? `<div class="group-label">${icon('message')} Otros</div><div class="list">${otros.map(tarea).join('')}</div>` : '';
-  })();
-}
-
 function tarea(it) {
   const c = store.cliente(it.clienteId);
   if (!c) return '';
@@ -483,7 +502,7 @@ function tarea(it) {
       ${avatar(c.nombre)}
       <div class="li-body">
         <div class="li-title"><a href="#/cliente/${c.id}">${esc(c.nombre)}</a></div>
-        <div class="li-sub">${esc(it.titulo)} · <span class="li-meta ${tarde ? 'late' : 'today'}">${esc(relativo(it.fecha))}</span></div>
+        <div class="li-sub"><span class="li-meta ${tarde ? 'late' : 'today'}">${esc(relativo(it.fecha))}</span> · ${esc(it.titulo)}</div>
       </div>
       <div class="task-actions">
         <button class="btn btn-wa btn-sm" data-enviar="${esc(it.key)}" aria-label="Enviar a ${esc(c.nombre)}">${icon('chat', 'i-sm')} Enviar</button>
@@ -520,12 +539,13 @@ function embudo(clientes) {
     </div>`;
 }
 
+/** Urgente: va siempre arriba. */
+const avisoGuardado = () => (store.almacenamientoOK ? '' : `
+  <div class="banner warn mt-16">${icon('shield', 'i-lg')}<div><strong>No se están guardando los datos</strong>
+    Tu navegador está bloqueando el almacenamiento (¿modo incógnito?). Abre la app en una ventana normal.</div></div>`);
+
 function avisos(a, clientes, mostrarPasos) {
   const out = [];
-  if (!store.almacenamientoOK) {
-    out.push(`<div class="banner warn">${icon('shield', 'i-lg')}<div><strong>No se están guardando los datos</strong>
-      Tu navegador está bloqueando el almacenamiento (¿modo incógnito?). Abre la app en una ventana normal.</div></div>`);
-  }
   // Si está la tarjeta de primeros pasos, ella ya recuerda instalar la app
   if (esMovil && !esInstalada() && !mostrarPasos) {
     out.push(`<div class="banner info">${icon('download', 'i-lg')}<div><strong>Instala la app en tu celular</strong>
@@ -543,16 +563,4 @@ function avisos(a, clientes, mostrarPasos) {
     }
   }
   return out.length ? `<div class="stack mt-16">${out.join('')}</div>` : '';
-}
-
-function comoFunciona() {
-  return `
-    <section class="section">
-      <div class="section-head"><h2 class="section-title">Así funciona</h2></div>
-      <div class="grouped">
-        <div class="g-row"><img class="thumb" src="img/mini/xterra-montana-sq.jpg" alt="" loading="lazy"><div class="li-body"><b>1. Registra a tus clientes</b><span class="small muted">Nombre, celular, el carro que le interesa y su cumpleaños.</span></div></div>
-        <div class="g-row"><img class="thumb" src="img/mini/gtr-negro-sq.jpg" alt="" loading="lazy"><div class="li-body"><b>2. La app te avisa cuándo escribir</b><span class="small muted">Cumpleaños, seguimientos, mantenimientos y aniversarios de compra.</span></div></div>
-        <div class="g-row"><img class="thumb" src="img/mini/navara-nieve-sq.jpg" alt="" loading="lazy"><div class="li-body"><b>3. Tú solo tocas "Enviar"</b><span class="small muted">El mensaje llega escrito a WhatsApp, con el nombre de cada cliente.</span></div></div>
-      </div>
-    </section>`;
 }

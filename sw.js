@@ -5,12 +5,13 @@
 //   • Código (HTML, JS, CSS): primero internet, y si no hay, la copia guardada.
 //     Así cada vez que publicas cambios, la gente los ve de inmediato.
 //   • Imágenes, íconos y fuentes: primero la copia guardada (cargan rápido).
+//   • Videos (.mp4): solo con internet; sin internet se ve su foto.
 //
 // Si agregas archivos nuevos que deban funcionar sin internet, súmalos a
 // ARCHIVOS y cambia VERSION.
 // =============================================================================
 
-const VERSION = 'v25';
+const VERSION = 'v26';
 const CACHE = `mis-clientes-${VERSION}`;
 
 const ARCHIVOS = [
@@ -56,6 +57,17 @@ const ARCHIVOS = [
   './js/views/ajustes.js',
   './js/views/biblioteca.js',
   './js/views/bienvenida.js',
+  './js/views/carros.js',
+  './js/views/menu.js',
+  './js/views/aprender.js',
+  './js/atajos.js',
+  './js/buscar.js',
+  './js/tutorial.js',
+  './js/videos.js',
+  './video/autopista.jpg',
+  './video/curvas.jpg',
+  './video/atardecer.jpg',
+  './video/puente.jpg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -64,8 +76,6 @@ const ARCHIVOS = [
   './img/gtr-naranja.jpg',
   './img/gtr-negro.jpg',
   './img/frontier-negra.jpg',
-  './img/navara-nieve.jpg',
-  './img/xterra-montana.jpg',
   './img/volante.jpg',
 ];
 
@@ -168,6 +178,9 @@ self.addEventListener('fetch', (e) => {
   // Lo de la nube es privado de cada cuenta: nunca se guarda aquí (ni las imágenes de la
   // biblioteca, que terminan en .jpg; esas las guarda y las borra js/biblioteca.js)
   if (url.hostname.endsWith('.supabase.co')) return;
+  // Los videos los pide el navegador por pedazos y sin internet queda su foto;
+  // las fotos de YouTube tampoco se guardan
+  if (/\.mp4$/i.test(url.pathname) || url.hostname === 'i.ytimg.com') return;
 
   if (esEstatico(url)) {
     // Primero la copia guardada

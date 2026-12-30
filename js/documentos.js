@@ -42,7 +42,7 @@ export function menuImportar() {
   const opciones = [
     ...(nListas ? [{ id: 'listas', icono: 'sheet', color: 'blue', titulo: `Listas leídas (${nListas})`, sub: 'Las listas del cuaderno que ya leíste, para revisarlas o pasarlas a clientes' }] : []),
     { id: 'pegar', icono: 'note', color: 'green', titulo: 'Pegar el texto de la foto del cuaderno', sub: 'La forma más confiable: copias el texto de la foto con el iPhone y lo pegas aquí' },
-    { id: 'doc', icono: 'scan', color: 'red', titulo: 'Foto o PDF del cuaderno', sub: 'La app intenta leer la letra; revisa los números' },
+    { id: 'doc', icono: 'scan', color: 'blue', titulo: 'Foto o PDF del cuaderno', sub: 'La app intenta leer la letra; revisa los números' },
     { id: 'excel', icono: 'sheet', color: 'violet', titulo: 'Excel o CSV', sub: 'Con las columnas del cuaderno, o al menos Nombre y Celular' },
     { id: 'plantilla', icono: 'download', color: 'amber', titulo: 'Descargar plantilla de Excel', sub: 'Con las columnas de tu formato, para llenarla y luego importarla' },
     { id: 'vcf', icono: 'contact', color: 'blue', titulo: 'Contactos (.vcf)', sub: 'Exportados de iCloud, Google o tu celular' },

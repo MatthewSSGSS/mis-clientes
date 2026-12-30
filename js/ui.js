@@ -27,6 +27,28 @@ export function botonTema() {
 export const botonInicio = (cls = '') =>
   `<a class="tema-btn home-btn ${cls}" href="#/hoy" aria-label="Ir al inicio" title="Inicio">${icon('home')}</a>`;
 
+/** Botón de lupa: abre el buscador de toda la app (main.js maneja el clic). */
+export const botonBuscar = () =>
+  `<button class="tema-btn buscar-btn" type="button" data-buscar-todo aria-label="Buscar en toda la app">${icon('search')}</button>`;
+
+/**
+ * Encabezado de una pantalla: grafito, con la línea de luz abajo.
+ * @param {{titulo:string, sub?:string, foto?:string, acciones?:string, volver?:string, extra?:string}} o
+ *        volver: enlace de la flecha · acciones y extra: HTML ya escapado
+ */
+export const cabecera = ({ titulo, sub = '', foto = '', acciones = '', volver = '', extra = '' }) => `
+  <header class="cab">
+    ${foto ? `<img class="cab-foto" src="img/${foto}" alt="">` : ''}
+    <div class="cab-in">
+      <div class="cab-top">
+        ${volver ? `<a class="tema-btn" href="${esc(volver)}" aria-label="Volver">${icon('chev-l')}</a>` : ''}${botonInicio()}
+        <span class="spacer"></span>${botonBuscar()}${botonTema()}
+      </div>
+      <div class="cab-tit"><div><h1>${esc(titulo)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}</div>${acciones ? `<div class="cab-acc">${acciones}</div>` : ''}</div>
+      ${extra}
+    </div>
+  </header>`;
+
 export const avatar = (nombre, cls = '') =>
   `<span class="avatar ${cls}" data-color="${colorDe(nombre)}" aria-hidden="true">${esc(iniciales(nombre))}</span>`;
 

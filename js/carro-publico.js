@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { CARROS, carroDe, silueta } from './carros.js';
+import { cajaVideo, conectarCajas } from './videos.js';
 import { destacados, boton3dOficial, fichaCarro, montarMecanica } from './carro-vista.js';
 import { esc, icon, esMovil, esInstalada } from './util.js';
 
@@ -22,7 +23,7 @@ function pintar() {
     <div class="carros-grid">${CARROS.filter((c) => c !== carro).map((c) => `
       <a class="carro-card" href="${esc(con(c.id))}">${silueta(c)}<b>${esc(c.nombre)}</b><span class="small muted">${esc(c.tipo)}</span></a>`).join('')}</div>`;
   const pie = `<p class="hint center mt-24">${nombre ? `Página de ${esc(nombre)} para sus clientes. ` : ''}No es una página oficial de Nissan. Nissan y los nombres de los carros son marcas de sus dueños.</p>`;
-  const volver = esInstalada() ? `<a class="btn btn-ghost btn-sm" href="./#/biblioteca">${icon('chev-l')} Volver a la app</a>` : '';
+  const volver = esInstalada() ? `<a class="btn btn-ghost btn-sm" href="./#/carros">${icon('chev-l')} Volver a la app</a>` : '';
 
   document.title = carro ? `Nissan ${carro.nombre}` : 'Carros Nissan';
   if (!carro) {
@@ -37,6 +38,7 @@ function pintar() {
       ${nombre ? `<p class="carro-de">Te lo comparte <b>${esc(nombre)}</b></p>` : ''}
       <h1>Nissan ${esc(carro.nombre)}</h1><p>${esc(carro.lema)}</p>
     </div></header>
+    ${cajaVideo(carro, { grande: true })}
     ${destacados(carro)}
     <h2 class="bib-sub">Mira cómo funciona</h2>
     <div data-mecanica></div>
@@ -48,5 +50,6 @@ function pintar() {
   mecanica = montarMecanica($pagina.querySelector('[data-mecanica]'), carro);
 }
 
+conectarCajas($pagina);
 window.addEventListener('hashchange', () => { pintar(); window.scrollTo(0, 0); });
 pintar();

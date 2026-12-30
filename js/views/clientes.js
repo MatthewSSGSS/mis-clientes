@@ -1,22 +1,22 @@
 // =============================================================================
 // views/clientes.js — Lista de clientes, organizada para encontrarlos rápido:
-//   • etapa (Vendidos, Nuevo, …) y búsqueda,
-//   • año y mes (vendidos: por fecha de entrega; los demás: por fecha de registro),
-//   • filtros (póliza, vehículo, comisión, cómo llegó, datos incompletos),
-//   • orden (fecha, nombre, valor, pedido, seguimiento).
+//   • arriba, el buscador y las etapas (Vendidos, Nuevo, …),
+//   • en la ventana "Ordenar la lista": orden, año y mes (vendidos: por fecha de
+//     entrega; los demás: por fecha de registro) y filtros (póliza, vehículo…),
+//   • una línea dice siempre qué se está viendo.
 // Agrupa por mes con totales. En computador, los vendidos se ven como tabla con
 // las columnas del formato de la persona (formato.js).
 // Ruta: #/clientes  o  #/clientes/<etapa>
 // =============================================================================
 
 import * as store from '../store.js';
-import { ETAPAS } from '../config.js';
+import { ETAPAS, FOTOS } from '../config.js';
 import { abrirFormularioCliente } from '../cliente-form.js';
 import { menuImportar } from '../documentos.js';
 import { vehiculoBonito } from '../cuaderno.js';
 import { formato, valorDe, textoValor } from '../formato.js';
-import { icon, avatar, pillEtapa, vacio, botonTema, botonInicio, abrirHoja, cerrarHoja, confirmar, aviso } from '../ui.js';
-import { esc, norm, relativo, hoy, plural, telefonoBonito, debounce, nombreMes, fechaCorta } from '../util.js';
+import { icon, avatar, pillEtapa, vacio, cabecera, abrirHoja, cerrarHoja, confirmar, aviso } from '../ui.js';
+import { esc, relativo, hoy, plural, telefonoBonito, debounce, nombreMes, fechaCorta, coincideCliente } from '../util.js';
 import { dinero, dineroCorto } from '../engine.js';
 
 const POR_PAGINA = 80;
@@ -63,22 +63,13 @@ const FILTROS = {
   banco: { nombre: 'Banco del crédito', de: (c) => (c.banco || '').trim(), hay: (l) => l.some((c) => c.banco) },
   origen: { nombre: '¿Cómo llegó?', de: (c) => c.origen, hay: (l) => l.some((c) => c.origen) },
 };
-const nFiltros = () => Object.entries(filtros).filter(([, v]) => v).length;
+const nFiltros = () => Object.values(filtros).filter(Boolean).length;
 
 /** Aplica etapa, búsqueda y filtros (sin año ni mes). */
 function base(etapa) {
-  const q = norm(busqueda);
-  const qDig = busqueda.replace(/\D/g, '');
   let lista = store.clientes();
   if (etapa !== 'todos') lista = lista.filter((c) => c.etapa === etapa);
-  if (q) {
-    lista = lista.filter((c) =>
-      norm(c.nombre).includes(q) ||
-      norm(c.vehiculoInteres).includes(q) || norm(c.vehiculoComprado).includes(q) ||
-      norm(c.email).includes(q) || norm(c.notas).includes(q) || norm(c.banco).includes(q) ||
-      Object.values(c.extras || {}).some((v) => norm(v).includes(q)) ||
-      (qDig.length >= 3 && [c.telefono, c.cedula, c.pedido].some((x) => String(x || '').replace(/\D/g, '').includes(qDig))));
-  }
+  if (busqueda.trim()) lista = lista.filter((c) => coincideCliente(c, busqueda));
   for (const [k, f] of Object.entries(FILTROS)) {
     if (filtros[k]) lista = lista.filter((c) => f.de(c) === filtros[k]);
   }
@@ -106,30 +97,27 @@ export function render(root, { params }) {
   const etapa = ETAPAS.some((e) => e.id === params[0]) ? params[0] : 'todos';
   const todos = store.clientes();
 
-  root.innerHTML = `
-    <div class="page ${etapa === 'vendido' ? 'page-wide' : ''}">
-      <div class="page-head">
-        <div>
-          <h1>Clientes</h1>
-          <p>${plural(todos.length, 'cliente', 'clientes')}</p>
-        </div>
-        <div class="hstack">${botonInicio()}${botonTema()}<button class="btn btn-ghost btn-icon" data-importar aria-label="Importar clientes">${icon('upload')}</button><button class="btn btn-primary" data-nuevo>${icon('plus')} ${etapa === 'vendido' ? 'Venta' : 'Nuevo'}</button></div>
-      </div>
+  const chip = (id, nombre, n, color) => `<a class="chip chip-etapa" ${color ? `data-color="${color}"` : ''} href="#/clientes${id ? `/${id}` : ''}" aria-pressed="${etapa === (id || 'todos')}">${esc(nombre)} <span class="count">${n}</span></a>`;
 
+  root.innerHTML = `
+    ${cabecera({
+      titulo: 'Clientes', sub: plural(todos.length, 'cliente', 'clientes'), foto: FOTOS.clientes,
+      acciones: `<button class="btn btn-glass btn-icon" data-importar aria-label="Importar clientes">${icon('upload')}</button><button class="btn btn-claro" data-nuevo>${icon('plus')} ${etapa === 'vendido' ? 'Venta' : 'Nuevo'}</button>`,
+    })}
+    <div class="page ${etapa === 'vendido' ? 'page-wide' : ''}">
       <div class="sticky-tools">
         <div class="tools-row">
           <label class="search">
             ${icon('search')}
-            <span class="sr-only">Buscar</span>
-            <input class="input" type="search" placeholder="Buscar nombre, celular, cédula, pedido…" value="${esc(busqueda)}" data-buscar enterkeyhint="search">
+            <span class="sr-only">Buscar clientes</span>
+            <input class="input" type="search" placeholder="Nombre, celular, cédula, pedido…" value="${esc(busqueda)}" data-buscar enterkeyhint="search">
           </label>
+          ${todos.length ? `<button class="btn btn-org" data-filtrar aria-label="Ordenar la lista">${icon('sliders')}<span class="org-n" data-n-filtros hidden></span></button>` : ''}
         </div>
         <div class="chips" role="group" aria-label="Filtrar por etapa">
-          <a class="chip" href="#/clientes" aria-pressed="${etapa === 'todos'}">Todos <span class="count">${todos.length}</span></a>
-          ${[...ETAPAS.filter((e) => e.id === 'vendido'), ...ETAPAS.filter((e) => e.id !== 'vendido')].map((e) => {
-            const n = todos.filter((c) => c.etapa === e.id).length;
-            return `<a class="chip" href="#/clientes/${e.id}" aria-pressed="${etapa === e.id}">${esc(e.id === 'vendido' ? 'Vendidos' : e.nombre)} <span class="count">${n}</span></a>`;
-          }).join('')}
+          ${chip('', 'Todos', todos.length)}
+          ${[...ETAPAS.filter((e) => e.id === 'vendido'), ...ETAPAS.filter((e) => e.id !== 'vendido')].map((e) =>
+            chip(e.id, e.id === 'vendido' ? 'Vendidos' : e.nombre, todos.filter((c) => c.etapa === e.id).length, e.color)).join('')}
         </div>
       </div>
 
@@ -140,6 +128,7 @@ export function render(root, { params }) {
   const lista = root.querySelector('[data-lista]');
   const org = root.querySelector('[data-organizar]');
   const pintar = () => { pintarOrganizar(org, etapa, pintar); pintarLista(lista, etapa, pintar); };
+  root.querySelector('[data-filtrar]')?.addEventListener('click', () => abrirOrganizar(etapa, pintar));
   pintar();
 
   root.querySelector('[data-nuevo]').addEventListener('click', () => abrirFormularioCliente(null, { venta: etapa === 'vendido' }));
@@ -149,10 +138,9 @@ export function render(root, { params }) {
   }, 120));
 }
 
-/** Año, mes, filtros y orden. */
-function pintarOrganizar(el, etapa, pintar) {
+/** Lo que hay para elegir según la etapa y los filtros. Corrige lo que ya no exista. */
+function opciones(etapa) {
   const l = base(etapa);
-  if (!store.clientes().length) { el.innerHTML = ''; return; }
   const anios = [...contar(l, (c) => fechaDe(c).slice(0, 4)).entries()].sort((a, b) => b[0].localeCompare(a[0]));
   if (anio !== 'todos' && !anios.some(([a]) => a === anio)) { anio = 'todos'; mes = 'todos'; }
   const delAnio = anio === 'todos' ? [] : l.filter((c) => fechaDe(c).startsWith(anio));
@@ -160,46 +148,47 @@ function pintarOrganizar(el, etapa, pintar) {
   if (mes !== 'todos' && !meses.some(([m]) => m === mes)) mes = 'todos';
   const ordenes = ORDENES.filter((o) => !o.si || o.si(l, etapa));
   if (!ordenes.some((o) => o.id === orden)) orden = 'reciente';
+  return { anios, meses, ordenes };
+}
+const enPeriodo = (l) => l.filter((c) => (anio === 'todos' || fechaDe(c).startsWith(anio)) && (anio === 'todos' || mes === 'todos' || fechaDe(c).slice(5, 7) === mes));
+
+/** Una línea que dice qué se está viendo y en qué orden; al tocarla se cambia. */
+function pintarOrganizar(el, etapa, pintar) {
+  const marca = el.parentElement.querySelector('[data-n-filtros]');
+  if (!store.clientes().length) { el.innerHTML = ''; return; }
+  opciones(etapa);
+  const periodo = anio === 'todos' ? 'Todos los años' : mes === 'todos' ? anio : `${mayus(nombreMes(Number(mes)))} ${anio}`;
   const activos = Object.entries(filtros).filter(([, v]) => v);
   const etiquetaFiltro = (k, v) => (k === 'incompletos' ? 'Datos incompletos'
     : `${FILTROS[k].nombre}: ${(FILTROS[k].opciones?.find(([id]) => id === v)?.[1]) || v}`);
+  const n = activos.length + (anio !== 'todos');
+  marca.textContent = n; marca.hidden = !n;
 
   el.innerHTML = `
-    ${anios.length ? `
-    <div class="chips mt-8" role="group" aria-label="Año">
-      <button class="chip chip-sm" data-anio="todos" aria-pressed="${anio === 'todos'}">Todos los años</button>
-      ${anios.map(([a, n]) => `<button class="chip chip-sm" data-anio="${a}" aria-pressed="${anio === a}">${a} <span class="count">${n}</span></button>`).join('')}
-    </div>` : ''}
-    ${anio !== 'todos' && meses.length ? `
-    <div class="chips mt-8" role="group" aria-label="Mes">
-      <button class="chip chip-sm" data-mes="todos" aria-pressed="${mes === 'todos'}">Todo ${anio}</button>
-      ${meses.map(([m, n]) => `<button class="chip chip-sm" data-mes="${m}" aria-pressed="${mes === m}">${MES_CORTO(m)} <span class="count">${n}</span></button>`).join('')}
-    </div>` : ''}
-    <div class="org-barra mt-8">
-      <button class="btn btn-outline btn-sm" data-filtrar>${icon('sliders', 'i-sm')} Filtrar${nFiltros() ? ` <span class="org-n">${nFiltros()}</span>` : ''}</button>
-      <label class="org-orden">
-        <span class="sr-only">Ordenar</span>
-        ${icon('repeat', 'i-sm')}
-        <select class="select" data-orden aria-label="Ordenar">
-          ${ordenes.map((o) => `<option value="${o.id}" ${orden === o.id ? 'selected' : ''}>${o.nombre}</option>`).join('')}
-        </select>
-      </label>
-    </div>
-    ${activos.length ? `<div class="chips chips-wrap mt-8">${activos.map(([k, v]) => `<button class="chip chip-sm on" data-quitar="${k}">${esc(etiquetaFiltro(k, v))} ${icon('x', 'i-sm')}</button>`).join('')}</div>` : ''}
-    ${etapa === 'todos' && orden.match(/reciente|antiguo/) ? '<p class="small muted mt-8">Los vendidos van por fecha de entrega; los demás, por la fecha en que los registraste.</p>' : ''}`;
+    <button class="viendo" type="button" data-cambiar>
+      <span><b>${enPeriodo(base(etapa)).length}</b> · ${esc(periodo)} · ${esc(ORDENES.find((o) => o.id === orden).nombre)}</span><u>Cambiar</u>
+    </button>
+    ${n ? `<div class="chips chips-wrap mt-8">
+      ${anio !== 'todos' ? `<button class="chip chip-sm on" data-quitar="periodo">${esc(periodo)} ${icon('x', 'i-sm')}</button>` : ''}
+      ${activos.map(([k, v]) => `<button class="chip chip-sm on" data-quitar="${k}">${esc(etiquetaFiltro(k, v))} ${icon('x', 'i-sm')}</button>`).join('')}</div>` : ''}`;
 
-  el.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { anio = b.dataset.anio; mes = 'todos'; limite = POR_PAGINA; pintar(); }));
-  el.querySelectorAll('[data-mes]').forEach((b) => b.addEventListener('click', () => { mes = b.dataset.mes; limite = POR_PAGINA; pintar(); }));
+  el.querySelector('[data-cambiar]').addEventListener('click', () => abrirOrganizar(etapa, pintar));
   el.querySelectorAll('[data-quitar]').forEach((b) => b.addEventListener('click', () => {
-    filtros = { ...filtros, [b.dataset.quitar]: b.dataset.quitar === 'incompletos' ? false : '' }; pintar();
+    if (b.dataset.quitar === 'periodo') { anio = 'todos'; mes = 'todos'; }
+    else filtros = { ...filtros, [b.dataset.quitar]: b.dataset.quitar === 'incompletos' ? false : '' };
+    limite = POR_PAGINA; pintar();
   }));
-  el.querySelector('[data-orden]').addEventListener('change', (e) => { orden = e.target.value; limite = POR_PAGINA; pintar(); });
-  el.querySelector('[data-filtrar]').addEventListener('click', () => abrirFiltros(etapa, pintar));
 }
 
-/** Ventana de filtros: se aplican al tocarlos. */
-function abrirFiltros(etapa, pintar) {
+/** Deja lista una búsqueda para cuando se abra Clientes (la usa js/buscar.js). */
+export function buscarClientes(texto) {
+  busqueda = texto; limite = POR_PAGINA; anio = 'todos'; mes = 'todos'; filtros = { ...SIN_FILTROS };
+}
+
+/** Ventana para ordenar la lista, elegir año y mes, y filtrar. Se aplica al tocar. */
+function abrirOrganizar(etapa, pintar) {
   const pintarCuerpo = (el) => {
+    const { anios, meses, ordenes } = opciones(etapa);
     // Cada filtro cuenta con los demás aplicados (menos él mismo)
     const sin = (k) => { const g = filtros[k]; filtros[k] = k === 'incompletos' ? false : ''; const l = base(etapa); filtros[k] = g; return l; };
     const secciones = Object.entries(FILTROS).map(([k, f]) => {
@@ -217,33 +206,55 @@ function abrirFiltros(etapa, pintar) {
         </div>`;
     }).join('');
     const nInc = sin('incompletos').filter(incompleto).length;
-    el.querySelector('[data-secciones]').innerHTML = `${secciones}
+    el.querySelector('[data-secciones]').innerHTML = `
+      <div class="field">
+        <span class="label">Ordenar por</span>
+        <div class="chips chips-wrap">${ordenes.map((o) => `<button class="chip chip-sm" data-orden="${o.id}" aria-pressed="${orden === o.id}">${o.nombre}</button>`).join('')}</div>
+      </div>
+      ${anios.length ? `<div class="field">
+        <span class="label">Año</span>
+        <div class="chips chips-wrap">
+          <button class="chip chip-sm" data-anio="todos" aria-pressed="${anio === 'todos'}">Todos</button>
+          ${anios.map(([a, n]) => `<button class="chip chip-sm" data-anio="${a}" aria-pressed="${anio === a}">${a} <span class="count">${n}</span></button>`).join('')}
+        </div>
+        ${etapa === 'todos' ? '<span class="hint">Los vendidos cuentan por su fecha de entrega; los demás, por la fecha en que los registraste.</span>' : ''}
+      </div>` : ''}
+      ${anio !== 'todos' && meses.length ? `<div class="field">
+        <span class="label">Mes de ${anio}</span>
+        <div class="chips chips-wrap">
+          <button class="chip chip-sm" data-mes="todos" aria-pressed="${mes === 'todos'}">Todo el año</button>
+          ${meses.map(([m, n]) => `<button class="chip chip-sm" data-mes="${m}" aria-pressed="${mes === m}">${MES_CORTO(m)} <span class="count">${n}</span></button>`).join('')}
+        </div>
+      </div>` : ''}
+      ${secciones}
       <div class="field">
         <label class="hstack" style="cursor:pointer">
           <span class="switch"><input type="checkbox" data-incompletos ${filtros.incompletos ? 'checked' : ''}><span></span></span>
           <span><b>Solo con datos incompletos</b> <span class="muted small">(${nInc}) sin celular o sin fecha de entrega</span></span>
         </label>
       </div>`;
-    const n = base(etapa).length;
+    const n = enPeriodo(base(etapa)).length;
+    const aplicar = () => { limite = POR_PAGINA; pintar(); pintarCuerpo(el); };
+    el.querySelectorAll('[data-orden]').forEach((b) => b.addEventListener('click', () => { orden = b.dataset.orden; aplicar(); }));
+    el.querySelectorAll('[data-anio]').forEach((b) => b.addEventListener('click', () => { anio = b.dataset.anio; mes = 'todos'; aplicar(); }));
+    el.querySelectorAll('[data-mes]').forEach((b) => b.addEventListener('click', () => { mes = b.dataset.mes; aplicar(); }));
     el.querySelector('[data-ver]').textContent = `Ver ${plural(n, 'cliente', 'clientes')}`;
     el.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => {
-      filtros = { ...filtros, [b.dataset.f]: b.dataset.v };
-      limite = POR_PAGINA; pintar(); pintarCuerpo(el);
+      filtros = { ...filtros, [b.dataset.f]: b.dataset.v }; aplicar();
     }));
     el.querySelector('[data-incompletos]').addEventListener('change', (e) => {
-      filtros = { ...filtros, incompletos: e.target.checked };
-      limite = POR_PAGINA; pintar(); pintarCuerpo(el);
+      filtros = { ...filtros, incompletos: e.target.checked }; aplicar();
     });
   };
   abrirHoja({
-    titulo: 'Filtrar clientes',
+    titulo: 'Ordenar la lista',
     cuerpo: '<div data-secciones></div>',
-    pie: `<button class="btn btn-outline" data-limpiar>Quitar filtros</button><button class="btn btn-primary" data-ver>Ver</button>`,
+    pie: `<button class="btn btn-outline" data-limpiar>Quitar todo</button><button class="btn btn-primary" data-ver>Ver</button>`,
     montar: (el) => {
       pintarCuerpo(el);
       el.querySelector('[data-ver]').addEventListener('click', () => cerrarHoja());
       el.querySelector('[data-limpiar]').addEventListener('click', () => {
-        filtros = { ...SIN_FILTROS };
+        filtros = { ...SIN_FILTROS }; anio = 'todos'; mes = 'todos'; orden = 'reciente'; limite = POR_PAGINA;
         pintar(); pintarCuerpo(el);
       });
     },
@@ -261,10 +272,7 @@ function pintarLista(el, etapa, pintar) {
     el.querySelector('[data-i]').addEventListener('click', () => menuImportar());
     return;
   }
-  let lista = base(etapa);
-  if (anio !== 'todos') lista = lista.filter((c) => fechaDe(c).startsWith(anio));
-  if (anio !== 'todos' && mes !== 'todos') lista = lista.filter((c) => fechaDe(c).slice(5, 7) === mes);
-  lista = ordenar(lista);
+  const lista = ordenar(enPeriodo(base(etapa)));
 
   if (!lista.length) {
     const hayFiltros = nFiltros() || anio !== 'todos';
@@ -282,7 +290,7 @@ function pintarLista(el, etapa, pintar) {
   const visibles = lista.slice(0, limite);
   const porMes = orden === 'reciente' || orden === 'antiguo';
   const cols = formato();
-  let html = etapa === 'vendido' ? resumenVentas(lista) : `<p class="small muted mt-8">${plural(lista.length, 'cliente', 'clientes')}</p>`;
+  let html = etapa === 'vendido' ? resumenVentas(lista) : '';
 
   // Grupos por mes (o uno solo si se ordena por otra cosa)
   const grupos = new Map();
@@ -436,7 +444,7 @@ function tablaVentas(grupos, cols, cabeza) {
 
 function filaVenta(c) {
   return `
-    <a class="list-item venta-row" href="#/cliente/${c.id}">
+    <a class="list-item venta-row con-etapa" data-color="green" href="#/cliente/${c.id}">
       <div class="venta-ped"><b>${esc(c.pedido || '—')}</b><span>${c.fechaCompra ? esc(fechaCorta(c.fechaCompra)) : ''}</span></div>
       <div class="li-body">
         <div class="li-title">${esc(c.nombre)}</div>
@@ -453,7 +461,7 @@ function filaCliente(c, h) {
   const veh = c.vehiculoComprado || c.vehiculoInteres;
   const seg = c.proximoSeguimiento;
   return `
-    <a class="list-item" href="#/cliente/${c.id}">
+    <a class="list-item con-etapa" data-color="${ETAPAS.find((e) => e.id === c.etapa)?.color || 'gray'}" href="#/cliente/${c.id}">
       ${avatar(c.nombre)}
       <div class="li-body">
         <div class="li-title">${esc(c.nombre)}</div>

@@ -14,11 +14,15 @@ import { abrirFormularioCliente } from '../cliente-form.js';
 import { formato, valorDe, textoValor } from '../formato.js';
 import { abrirFormularioProgramado } from './mensajes.js';
 import {
-  icon, avatar, pillEtapa, etapa as infoEtapa, categoria, badgeCategoria, abrirHoja, cerrarHoja, confirmar, aviso, vacio, botonInicio,
+  icon, avatar, pillEtapa, etapa as infoEtapa, categoria, badgeCategoria, abrirHoja, cerrarHoja, confirmar, aviso, vacio, botonInicio, botonBuscar,
 } from '../ui.js';
 import {
   esc, hoy, sumarDias, relativo, fechaCorta, fechaLarga, cumpleTexto, cuando, telefonoBonito, primerNombre,
 } from '../util.js';
+
+// Pestaña abierta. Se conserva al redibujar, pero cada cliente empieza en "Ahora"
+let pestana = { cliente: '', id: 'ahora' };
+const PESTANAS = [['ahora', 'Ahora'], ['datos', 'Datos'], ['historial', 'Historial']];
 
 export function render(root, { params, navegar, puedeVolver }) {
   const c = store.cliente(params[0]);
@@ -26,6 +30,8 @@ export function render(root, { params, navegar, puedeVolver }) {
     root.innerHTML = `<div class="page">${vacio({ icono: 'users', titulo: 'Cliente no encontrado', texto: 'Puede que lo hayas eliminado.', accion: '<a class="btn btn-primary" href="#/clientes">Ver clientes</a>' })}</div>`;
     return;
   }
+  if (pestana.cliente !== c.id) pestana = { cliente: c.id, id: 'ahora' };
+  const oculta = (id) => (pestana.id === id ? '' : 'hidden');
   const h = hoy();
   const pendientes = [...pendientesHoy(), ...proximos(60)].filter((it) => it.clienteId === c.id);
   const veh = c.vehiculoComprado || c.vehiculoInteres;
@@ -37,7 +43,7 @@ export function render(root, { params, navegar, puedeVolver }) {
         <div class="profile-nav">
           <div class="left">
             <button class="btn btn-icon" data-atras aria-label="Volver">${icon('chev-l')}</button>
-            ${botonInicio()}
+            ${botonInicio()}${botonBuscar()}
           </div>
           <button class="btn btn-sm" data-editar>${icon('edit', 'i-sm')} Editar</button>
         </div>
@@ -58,6 +64,11 @@ export function render(root, { params, navegar, puedeVolver }) {
     </header>
 
     <div class="page">
+      <div class="segmented ficha-tabs" role="group" aria-label="Partes de la ficha">
+        ${PESTANAS.map(([id, t]) => `<button type="button" data-ficha="${id}" class="${pestana.id === id ? 'on' : ''}" aria-pressed="${pestana.id === id}">${t}</button>`).join('')}
+      </div>
+
+      <div data-parte="ahora" ${oculta('ahora')}>
       <section class="section">
         <div class="section-head"><h2 class="section-title">Etapa</h2></div>
         <div class="stage-picker">
@@ -69,7 +80,7 @@ export function render(root, { params, navegar, puedeVolver }) {
         <div class="section-head"><h2 class="section-title">Próximo seguimiento</h2></div>
         <div class="card card-pad">
           <div class="hstack">
-            <span class="icon-badge" data-color="${c.proximoSeguimiento && c.proximoSeguimiento < h ? 'red' : 'blue'}">${icon('clock')}</span>
+            <span class="icon-badge" data-color="${c.proximoSeguimiento && c.proximoSeguimiento < h ? 'amber' : 'blue'}">${icon('clock')}</span>
             <div class="li-body">
               <div class="li-title">${c.proximoSeguimiento ? esc(relativo(c.proximoSeguimiento)) : 'Sin programar'}</div>
               <div class="li-sub">${c.proximoSeguimiento
@@ -109,8 +120,11 @@ export function render(root, { params, navegar, puedeVolver }) {
         </div>` : '<p class="small muted">No hay mensajes programados para este cliente.</p>'}
       </section>
 
+      </div>
+
+      <div data-parte="datos" ${oculta('datos')}>
       <section class="section">
-        <div class="section-head"><h2 class="section-title">Datos</h2></div>
+        <div class="section-head"><h2 class="section-title">Datos</h2><button class="link-btn" data-editar>Editar</button></div>
         <div class="card" style="padding:4px 18px">
           <div class="kv">
             ${kv('phone', 'Celular', telefonoBonito(c.telefono))}
@@ -132,15 +146,18 @@ export function render(root, { params, navegar, puedeVolver }) {
       </section>` : ''}
 
       <section class="section">
+        <button class="btn btn-danger btn-block" data-eliminar>${icon('trash')} Eliminar cliente</button>
+      </section>
+      </div>
+
+      <div data-parte="historial" ${oculta('historial')}>
+      <section class="section">
         <div class="section-head"><h2 class="section-title">Historial</h2><button class="link-btn" data-nota>+ Agregar nota</button></div>
         <div class="card card-pad">
           ${c.historial.length ? `<div class="timeline">${c.historial.slice(0, 60).map(itemHistorial).join('')}</div>` : '<p class="muted small">Sin movimientos todavía.</p>'}
         </div>
       </section>
-
-      <section class="section">
-        <button class="btn btn-danger btn-block" data-eliminar>${icon('trash')} Eliminar cliente</button>
-      </section>
+      </div>
     </div>`;
 
   // Mostrar la etapa actual aunque quede al final de la fila
@@ -150,6 +167,11 @@ export function render(root, { params, navegar, puedeVolver }) {
   });
 
   // --- Eventos ---
+  root.querySelectorAll('[data-ficha]').forEach((b) => b.addEventListener('click', () => {
+    pestana.id = b.dataset.ficha;
+    root.querySelectorAll('[data-ficha]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    root.querySelectorAll('[data-parte]').forEach((x) => { x.hidden = x.dataset.parte !== pestana.id; });
+  }));
   root.querySelector('[data-atras]').addEventListener('click', () => {
     if (puedeVolver()) history.back(); else navegar('#/clientes');
   });

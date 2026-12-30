@@ -21,6 +21,15 @@ export const icon = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true
 export const norm = (s) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/** ¿Este cliente tiene lo que se busca? (nombre, carro, notas, columnas propias, celular, cédula o pedido) */
+export function coincideCliente(c, texto) {
+  const q = norm(texto);
+  if (!q) return true;
+  const dig = String(texto).replace(/\D/g, '');
+  return [c.nombre, c.vehiculoInteres, c.vehiculoComprado, c.email, c.notas, c.banco, ...Object.values(c.extras || {})].some((v) => norm(v).includes(q)) ||
+    (dig.length >= 3 && [c.telefono, c.cedula, c.pedido].some((x) => String(x || '').replace(/\D/g, '').includes(dig)));
+}
+
 export const primerNombre = (nombre) => String(nombre ?? '').trim().split(/\s+/)[0] || '';
 
 export function iniciales(nombre) {

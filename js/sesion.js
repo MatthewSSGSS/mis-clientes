@@ -9,7 +9,7 @@
 // =============================================================================
 
 import * as store from './store.js';
-import { FOTOS } from './config.js';
+import { videoFondo, conectarFondos } from './videos.js';
 import { abrirHoja, cerrarHoja, aviso, icon } from './ui.js';
 import { esc, primerNombre } from './util.js';
 
@@ -53,7 +53,7 @@ export function mostrarEntrada(alEntrar) {
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'Entrar');
   el.innerHTML = `
-    <img class="hero-img" src="img/${FOTOS.bienvenida}" alt="">
+    ${videoFondo('autopista')}
     <div class="welcome-inner">
       <div class="brand"><img src="icons/icon-192.png" alt="" width="40" height="40"> Mis Clientes</div>
       <h1>Hola de nuevo${nombre ? `,<br><em>${esc(nombre)}</em>` : ''}</h1>
@@ -74,6 +74,7 @@ export function mostrarEntrada(alEntrar) {
       <div class="entrada-aviso" data-panel hidden></div>
     </div>`;
   document.body.appendChild(el);
+  conectarFondos(el);
   const pin = el.querySelector('#e-pin');
   (pin || el.querySelector('button[type=submit]')).focus({ preventScroll: true });
 

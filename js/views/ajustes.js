@@ -19,7 +19,7 @@ import { tienePin, configurarPin, quitarPin } from '../sesion.js';
 import * as nube from '../nube.js';
 import { pedirNuevaContrasena } from './acceso.js';
 import { horaBonita, HORAS } from '../recordatorios.js';
-import { icon, abrirHoja, cerrarHoja, confirmar, aviso, categoria, avatar, botonTema, botonInicio } from '../ui.js';
+import { icon, abrirHoja, cerrarHoja, confirmar, aviso, categoria, avatar, cabecera } from '../ui.js';
 import { esc, cuando, plural, esIOS, esAndroid, esInstalada, debounce } from '../util.js';
 
 export function render(root) {
@@ -28,16 +28,7 @@ export function render(root) {
   const ultimo = a.ultimoRespaldo ? cuando(a.ultimoRespaldo) : 'Nunca';
 
   root.innerHTML = `
-    <header class="hero hero-sm">
-      ${botonInicio()}${botonTema()}
-      <img class="hero-img" src="img/${FOTOS.ajustes}" alt="">
-      <div class="hero-inner">
-        <h1>Ajustes</h1>
-        <p>Tu información, copias de seguridad y más.</p>
-      </div>
-      <span class="photo-credit">Foto: Unsplash</span>
-    </header>
-
+    ${cabecera({ titulo: 'Ajustes', sub: 'Tu información, avisos y copias de seguridad', foto: FOTOS.ajustes })}
     <div class="page">
       ${grupoCuenta()}
 
@@ -103,11 +94,11 @@ export function render(root) {
         <h2>Recordatorios y avisos</h2>
         <div class="grouped">
           <div class="g-row g-wrap" data-push-fila>
-            <span class="icon-badge" data-color="red">${icon('bell')}</span>
+            <span class="icon-badge" data-color="blue">${icon('bell')}</span>
             <div class="li-body"><b>Notificaciones en este equipo</b><span class="small muted">Revisando…</span></div>
           </div>
           <button class="g-row" data-recordatorio>
-            <span class="icon-badge" data-color="red">${icon('bell')}</span>
+            <span class="icon-badge" data-color="blue">${icon('bell')}</span>
             <div class="li-body"><b>Recordatorio diario</b>
               <span class="small muted">${a.recordatorioAgregado ? `${esc(textoRecordatorio())} · en tu calendario` : 'Tu celular te avisa cada día, aunque la app esté cerrada'}</span></div>
             ${a.recordatorioAgregado ? `<span class="pill" data-color="green">Activo</span>` : icon('chev-r', 'chev')}
@@ -156,7 +147,7 @@ export function render(root) {
         <h2>Importar y exportar</h2>
         <div class="grouped">
           <button class="g-row" data-listas><span class="icon-badge" data-color="blue">${icon('sheet')}</span><div class="li-body"><b>Listas leídas del cuaderno</b><span class="small muted">${store.lecturas().length ? plural(store.lecturas().length, 'lista guardada', 'listas guardadas') : 'Aquí quedan las fotos o PDF del cuaderno que leas'}</span></div>${icon('chev-r', 'chev')}</button>
-          <button class="g-row" data-imp-doc><span class="icon-badge" data-color="red">${icon('scan')}</span><div class="li-body"><b>Importar desde PDF, Word o foto</b><span class="small muted">Por ejemplo, una foto de tu cuaderno de clientes</span></div>${icon('chev-r', 'chev')}</button>
+          <button class="g-row" data-imp-doc><span class="icon-badge" data-color="blue">${icon('scan')}</span><div class="li-body"><b>Importar desde PDF, Word o foto</b><span class="small muted">Por ejemplo, una foto de tu cuaderno de clientes</span></div>${icon('chev-r', 'chev')}</button>
           <button class="g-row" data-imp-lista><span class="icon-badge" data-color="amber">${icon('note')}</span><div class="li-body"><b>Escribir o pegar una lista</b><span class="small muted">Un cliente por línea</span></div>${icon('chev-r', 'chev')}</button>
           <button class="g-row" data-imp-excel><span class="icon-badge" data-color="green">${icon('sheet')}</span><div class="li-body"><b>Importar desde Excel</b><span class="small muted">Archivo .xlsx o .csv con columnas Nombre y Celular</span></div>${icon('chev-r', 'chev')}</button>
           <button class="g-row" data-imp-vcf><span class="icon-badge" data-color="blue">${icon('contact')}</span><div class="li-body"><b>Importar contactos</b><span class="small muted">Archivo .vcf (desde iCloud.com, Google Contactos o tu celular)</span></div>${icon('chev-r', 'chev')}</button>
@@ -206,7 +197,8 @@ export function render(root) {
       </div>
 
       <p class="center small muted mt-24">Mis Clientes · versión ${APP_VERSION}<br>
-        Fotos de <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a> (licencia libre).</p>
+        Fotos de <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a> y videos de carretera de <a href="https://mixkit.co" target="_blank" rel="noopener">Mixkit</a> (licencia libre).<br>
+        Los videos de los carros son de los canales oficiales de Nissan en YouTube.</p>
     </div>`;
 
   // Perfil (se guarda solo)

@@ -4,7 +4,8 @@
 // =============================================================================
 
 import * as store from '../store.js';
-import { PAISES, FOTOS } from '../config.js';
+import { videoFondo, conectarFondos } from '../videos.js';
+import { PAISES } from '../config.js';
 import { cargarEjemplo } from '../importar.js';
 import { icon } from '../ui.js';
 import { esc } from '../util.js';
@@ -23,7 +24,7 @@ export function mostrarBienvenida(alTerminar, { nombre = "", cuenta = false } = 
   el.setAttribute('aria-label', 'Bienvenida');
   const sugerido = paisSugerido();
   el.innerHTML = `
-    <img class="hero-img" src="img/${FOTOS.bienvenida}" alt="">
+    ${videoFondo('autopista')}
     <div class="welcome-inner">
       <div class="brand"><img src="icons/icon-192.png" alt="" width="40" height="40"> Mis Clientes</div>
       <h1>${cuenta ? `¡Hola${nombre ? `, ${esc(nombre)}` : ""}!<br><em>Ya casi está.</em>` : "Tus clientes,<br><em>siempre a mano.</em>"}</h1>
@@ -50,6 +51,7 @@ export function mostrarBienvenida(alTerminar, { nombre = "", cuenta = false } = 
       </form>
     </div>`;
   document.body.appendChild(el);
+  conectarFondos(el);
   el.querySelector('#w-nombre').focus({ preventScroll: true });
 
   el.querySelector('[data-form]').addEventListener('submit', (e) => {

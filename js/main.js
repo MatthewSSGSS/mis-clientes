@@ -3,7 +3,7 @@
 //
 // Las rutas usan el "#" de la URL:
 //   #/hoy  #/clientes[/<etapa>]  #/cliente/<id>  #/mensajes[/<pestaña>]  #/ajustes
-//   #/biblioteca (solo cuentas autorizadas)
+//   #/carros[/<id>]  #/aprender  #/menu  #/biblioteca (solo cuentas autorizadas)
 // Para agregar una pantalla nueva: crea js/views/<nombre>.js con una función
 // `render(root, ctx)` y regístrala en RUTAS.
 // =============================================================================
@@ -15,6 +15,10 @@ import * as ficha from './views/ficha.js';
 import * as mensajes from './views/mensajes.js';
 import * as ajustes from './views/ajustes.js';
 import * as biblioteca from './views/biblioteca.js';
+import * as carros from './views/carros.js';
+import * as aprender from './views/aprender.js';
+import * as menu from './views/menu.js';
+import { abrirBuscador } from './buscar.js';
 import { mostrarBienvenida } from './views/bienvenida.js';
 import { abrirFormularioCliente } from './cliente-form.js';
 import { pendientesHoy } from './engine.js';
@@ -35,7 +39,12 @@ const RUTAS = {
   mensajes: { vista: mensajes, nav: 'mensajes' },
   ajustes:  { vista: ajustes,  nav: 'ajustes' },
   biblioteca: { vista: biblioteca, nav: 'biblioteca' },
+  carros:   { vista: carros,   nav: 'carros' },
+  aprender: { vista: aprender, nav: 'aprender' },
+  menu:     { vista: menu,     nav: 'menu' },
 };
+// En el celular estas pantallas se abren desde el menú: se marca "Menú"
+const EN_MENU = ['carros', 'biblioteca', 'aprender', 'ajustes'];
 
 const $view = document.getElementById('view');
 let rutaActual = '';
@@ -45,6 +54,8 @@ let ultimoDia = fechaHoy();
 
 function leerRuta() {
   const partes = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  // Antes los carros vivían dentro de la biblioteca: los enlaces viejos siguen sirviendo
+  if (partes[0] === 'biblioteca' && partes[1] === 'carro') partes.splice(0, 2, 'carros');
   const nombre = RUTAS[partes[0]] ? partes[0] : 'hoy';
   return { nombre, params: partes.slice(1), clave: location.hash || '#/hoy' };
 }
@@ -62,6 +73,7 @@ function render() {
   const scroll = window.scrollY;
 
   const root = document.createElement('div');
+  if (!mismaRuta) root.className = 'entra';
   vista.render(root, { params: ruta.params, navegar, puedeVolver: () => navegaciones > 1 });
   $view.replaceChildren(root);
 
@@ -69,6 +81,7 @@ function render() {
   document.querySelectorAll('[data-nav]').forEach((a) => {
     const activo = a.dataset.nav === nav;
     a.classList.toggle('active', activo);
+    a.classList.toggle('dentro', a.dataset.nav === 'menu' && EN_MENU.includes(nav));
     if (activo) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
 
@@ -151,6 +164,14 @@ document.querySelector('[data-action="new-client"]').addEventListener('click', (
   });
 });
 
+// Cualquier botón con data-buscar-todo abre el buscador (en computador, también Ctrl + K)
+document.addEventListener('click', (e) => { if (e.target.closest('[data-buscar-todo]')) abrirBuscador(); });
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && iniciado && !sesionCerrada() && !hojaAbierta() && !document.querySelector('.welcome, .tut, .visor')) {
+    e.preventDefault(); abrirBuscador();
+  }
+});
+
 // Tema claro / oscuro
 function aplicarTema() {
   if (!iniciado) return;
@@ -160,7 +181,7 @@ function aplicarTema() {
   const oscuro = temaOscuro();
   const btn = document.querySelector('.nav-tema');
   if (btn) btn.innerHTML = `${icon(oscuro ? 'sun' : 'moon')}<span>${oscuro ? 'Modo claro' : 'Modo oscuro'}</span>`;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#0b0b0e' : '#121216');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', oscuro ? '#080a0d' : '#0d1115');
 }
 // Cualquier botón con data-tema-toggle cambia entre claro y oscuro
 document.addEventListener('click', (e) => {

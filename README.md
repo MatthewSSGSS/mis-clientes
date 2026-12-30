@@ -14,6 +14,9 @@ Hice esta app para mi mamá, que vende carros y llevaba sus clientes en un cuade
 - **Mensajes de WhatsApp:** abre el chat con el texto ya escrito y la persona toca "Enviar". No automatiza la cuenta, así el número no corre riesgo de bloqueo.
 - **Del cuaderno a la app:** lee fotos de las hojas con IA y las convierte en una tabla para revisar. También recibe Excel, Word, PDF y contactos.
 - **Citas:** pruebas de manejo, visitas y entregas.
+- **Carros en video y en 3D:** el video oficial de cada carro, su mecánica en 3D, la ficha y un código QR para el cliente.
+- **Un solo buscador:** clientes, citas, mensajes, carros y acciones, siempre en el mismo orden.
+- **Lecciones para practicar:** seis ejercicios con personas inventadas, tocando la pantalla.
 - **Celular y computador:** se instala desde el navegador y también abre sin internet.
 - **Con o sin cuenta:** sin cuenta, los datos se quedan en el equipo. Con cuenta, se sincronizan entre equipos y cada usuario solo ve lo suyo.
 
@@ -62,6 +65,7 @@ styles.css            Todos los estilos (colores en :root, modo oscuro incluido)
 sw.js                 Service worker: modo sin internet
 manifest.webmanifest  Datos para instalar la app
 img/                  Fotos (Unsplash, licencia libre)
+video/                Fondos de carretera (Mixkit, licencia gratuita) con su foto
 icons/                Íconos de la app
 js/
   config.js           ⭐ Lo editable: etapas, secciones, plantillas, reglas, modelos, países
@@ -81,8 +85,12 @@ js/
 cal/                  Eventos .ics del recordatorio diario (generados por tools/generar_calendarios.py)
   ui.js               Piezas visuales: hoja/ventana, avisos, confirmaciones, avatares
   util.js             Fechas, textos y teléfonos
+  atajos.js           ⭐ Todo lo que se puede hacer (con esto se arman el Menú y el buscador)
+  buscar.js           Buscador de toda la app
+  tutorial.js         Lecciones para practicar con personas inventadas
+  videos.js           Fondos en movimiento y el video de cada carro
   main.js             Arranque y navegación (rutas con #)
-  views/              Una pantalla por archivo: hoy, clientes, ficha, mensajes, ajustes, bienvenida
+  views/              Una pantalla por archivo: hoy, clientes, ficha, mensajes, carros, biblioteca, aprender, menu, ajustes, bienvenida, acceso
 ```
 
 ## Cómo agregar cosas
@@ -96,6 +104,10 @@ cal/                  Eventos .ics del recordatorio diario (generados por tools/
 | Filtros u orden de la lista de clientes | `FILTROS` y `ORDENES` en `js/views/clientes.js` |
 | Una regla automática nueva (p. ej. "SOAT por vencer") | `REGLAS_POR_DEFECTO` en config, `DESCRIPCION_REGLAS` y `pendientesDeReglas()` en `js/engine.js` |
 | Una pantalla nueva | `js/views/<nombre>.js` con `export function render(root, ctx)`, registrarla en `RUTAS` de `js/main.js` y agregar el link en `index.html` |
+| Una acción en el Menú y en el buscador | `atajos()` en `js/atajos.js` |
+| Una lección para practicar | `LECCIONES` en `js/tutorial.js` |
+| Cambiar el video de un carro | `VIDEOS` en `js/videos.js` (video oficial de Nissan; `ini` y `fin` dejan por fuera las partes con personas) |
+| El color de la app | `--luz` y `--honda` al inicio de `styles.css` |
 | Un ícono | Un `<symbol id="i-nombre">` en `index.html` (estilo [Lucide](https://lucide.dev)), y luego `icon('nombre')` |
 | Colores | Variables en `:root` de `styles.css` (y su versión oscura) |
 
@@ -139,3 +151,5 @@ Al abrir la app, los datos viejos se actualizan solos. Las copias de seguridad v
 ## Fotos
 
 Todas las fotos son de [Unsplash](https://unsplash.com) (licencia libre, uso comercial permitido): Nissan Qashqai, Xterra, Navara, Frontier, GT-R y un volante Nissan.
+
+Los fondos en movimiento son de [Mixkit](https://mixkit.co) (Stock Video Free License). El video de cada carro es el oficial de Nissan en YouTube: se muestra con el reproductor de YouTube y no se copia al repositorio.

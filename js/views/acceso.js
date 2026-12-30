@@ -4,7 +4,7 @@
 // =============================================================================
 
 import * as nube from '../nube.js';
-import { FOTOS } from '../config.js';
+import { videoFondo, conectarFondos } from '../videos.js';
 import { abrirHoja, cerrarHoja, aviso, icon } from '../ui.js';
 import { esc } from '../util.js';
 
@@ -36,7 +36,7 @@ export function mostrarAcceso({ modoInicial = 'entrar', mensaje = '' } = {}) {
       };
       const [h1, lead] = titulos[modo];
       el.innerHTML = `
-        <img class="hero-img" src="img/${FOTOS.bienvenida}" alt="">
+        ${videoFondo('autopista')}
         <div class="welcome-inner">
           <div class="brand"><img src="icons/icon-192.png" alt="" width="40" height="40"> Mis Clientes</div>
           <h1>${h1}</h1>
@@ -77,6 +77,7 @@ export function mostrarAcceso({ modoInicial = 'entrar', mensaje = '' } = {}) {
             <button type="button" class="link-claro" data-local>Usar sin cuenta (solo en este equipo)</button>
           </div>
         </div>`;
+      conectarFondos(el);
 
       el.querySelectorAll('[data-modo]').forEach((b) => b.addEventListener('click', () => {
         const correo = el.querySelector('[name=correo]')?.value || '';
