@@ -23,7 +23,7 @@ export const CLAVE_LOCAL = 'misclientes:datos';
 export const claveCuenta = (idUsuario) => `misclientes:cuenta:${idUsuario}`;
 let CLAVE = CLAVE_LOCAL;
 
-export const SCHEMA = 7;
+export const SCHEMA = 8;
 const MAX_ENVIOS = 5000; // historial global de envíos que se conserva
 const DIAS_BORRADOS = 90; // cuánto se recuerda que algo se borró (para sincronizar)
 
@@ -79,6 +79,12 @@ const MIGRACIONES = {
     (Array.isArray(d.clientes) ? d.clientes : []).forEach(completarCliente);
     return d;
   },
+  // 2.9.0: WhatsApp propio, para compartir carros con el código QR
+  8: (d) => {
+    d.ajustes = d.ajustes && typeof d.ajustes === 'object' ? d.ajustes : {};
+    d.ajustes.miWhatsApp ??= '';
+    return d;
+  },
 };
 
 /** Las listas leídas antes de 2.5.0 tenían columnas fijas: se les ponen las del cuaderno. */
@@ -118,6 +124,7 @@ function completarCliente(c) {
 function ajustesPorDefecto() {
   return {
     nombre: '',
+    miWhatsApp: '',         // el de la vendedora: va en los carros que comparte por QR
     codigoPais: '57',
     modelos: [...MODELOS_POR_DEFECTO],
     abrirWhatsApp: 'auto', // 'auto' | 'app' | 'web'

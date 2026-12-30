@@ -1,13 +1,17 @@
 // =============================================================================
 // views/biblioteca.js — Biblioteca Nissan: buscador de diapositivas, lista de
 // presentaciones, glosario y visor a pantalla completa.
+// Al buscar un carro sale primero su modelo 3D, su mecánica y su ficha.
 // Solo aparece en las cuentas autorizadas (ver js/biblioteca.js).
-// Ruta: #/biblioteca
+// Rutas: #/biblioteca · #/biblioteca/carro/<id>
 // =============================================================================
 
 import * as bib from '../biblioteca.js';
 import { icon, vacio, aviso, botonTema, botonInicio } from '../ui.js';
 import { esc, plural, debounce, norm } from '../util.js';
+import { CARROS, carroDe, carrosEn, silueta } from '../carros.js';
+import { destacados, boton3dOficial, fichaCarro, montarMecanica } from '../carro-vista.js';
+import { compartirCarro } from '../compartir-carro.js';
 
 const POR_PAGINA = 20;
 const EJEMPLOS = ['garantía Kicks', 'baúl X-Trail', 'cilindros Hilux', 'pasos del Test Drive', 'punto ciego Tucson', 'torque Frontier'];
@@ -24,6 +28,7 @@ let limite = POR_PAGINA;
 let subiendo = null; // { hechas, total } mientras se carga el contenido
 let glosario = null; // { version, lista }
 let actual = null; // { root, ctx } de la última vez que se dibujó
+let detalle = null; // { id, cuerpo, mecanica } del carro abierto (se reutiliza al redibujar)
 const repintar = () => { if (actual?.root.isConnected) render(actual.root, actual.ctx); };
 
 // --- Imágenes: se piden solo cuando están por verse -----------------------------------
@@ -46,6 +51,8 @@ function conectarImagenes(el) {
 // --- Vista ---------------------------------------------------------------------------------
 export function render(root, ctx) {
   actual = { root, ctx };
+  const carro = ctx.params[0] === 'carro' && bib.tieneAcceso() ? carroDe(ctx.params[1]) : null;
+  if (carro) { pintarCarro(root, carro); return; }
   const pagina = document.createElement('div');
   pagina.className = 'page page-wide';
   root.replaceChildren(pagina);
@@ -140,17 +147,20 @@ function panelBuscar(datos) {
   if (!busqueda.trim()) {
     return `
       <p class="muted mt-16">Escribe lo que necesitas y te muestro la diapositiva donde está. Por ejemplo:</p>
-      <div class="chips chips-wrap mt-12">${EJEMPLOS.map((x) => `<button class="chip" type="button" data-consulta="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
+      <div class="chips chips-wrap mt-12">${EJEMPLOS.map((x) => `<button class="chip" type="button" data-consulta="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+      <h2 class="bib-sub">Carros: mecánica, ficha y código QR</h2>
+      <div class="carros-grid">${CARROS.map(tarjetaCarro).join('')}</div>`;
   }
   const { palabras, completas, parciales } = bib.buscar(busqueda);
   const todas = [...completas, ...parciales];
+  const carros = carrosEn(busqueda).map(tarjetaAncha).join('');
   if (!todas.length) {
-    return vacio({ icono: 'search', titulo: 'No encontré nada', texto: `Ninguna diapositiva menciona “${esc(busqueda.trim())}”. Prueba con menos palabras o solo con el nombre del carro.` });
+    return carros + vacio({ icono: 'search', titulo: 'No encontré nada', texto: `Ninguna diapositiva menciona “${esc(busqueda.trim())}”. Prueba con menos palabras o solo con el nombre del carro.` });
   }
   const estado = completas.length
     ? `<b>${plural(completas.length, 'diapositiva', 'diapositivas')}</b> con todo lo que buscaste`
     : 'Ninguna tiene todas las palabras. Estas tienen una parte:';
-  return `
+  return `${carros}
     <p class="muted small mt-12" role="status">${estado}</p>
     <div class="bib-lista mt-8">
       ${todas.slice(0, limite).map((x, k) => `
@@ -175,16 +185,84 @@ function filaResultado(deck, x, palabras) {
     </button>`;
 }
 
+// --- Carros ------------------------------------------------------------------------------------
+const rutaCarro = (c) => `#/biblioteca/carro/${c.id}`;
+const tarjetaCarro = (c) => `
+  <a class="carro-card" href="${rutaCarro(c)}">${silueta(c)}<b>${esc(c.nombre)}</b><span class="small muted">${esc(c.tipo)}</span></a>`;
+const tarjetaAncha = (c) => `
+  <a class="carro-card ancha mt-12" href="${rutaCarro(c)}">
+    ${silueta(c)}
+    <span class="li-body"><b>${esc(c.nombre)}</b><span class="small muted">Mecánica en 3D, ficha y código QR</span></span>
+    ${icon('chev-r', 'chev')}
+  </a>`;
+
+function pintarCarro(root, carro) {
+  // Si los datos de la app cambian, se conserva el modelo 3D que ya está armado
+  if (detalle?.id !== carro.id || !detalle.mecanica.vivo()) {
+    detalle?.mecanica.destruir();
+    const cuerpo = document.createElement('div');
+    cuerpo.innerHTML = `
+      ${destacados(carro)}
+      <div class="carro-acciones">
+        <button class="btn btn-primary btn-lg btn-block" type="button" data-compartir>${icon('qr')} Compartir con el cliente</button>
+      </div>
+      <h2 class="bib-sub">Mecánica</h2>
+      <div data-mecanica></div>
+      <div class="mt-24 oficial">${boton3dOficial(carro)}</div>
+      ${fichaCarro(carro)}
+      <h2 class="bib-sub">Tus lecciones de ${esc(carro.nombre)}</h2>
+      <p class="hint mb-12">Solo para ti: el cliente no las ve.</p>
+      <div class="chips chips-wrap mb-12">${['garantía', 'seguridad', 'torque', 'baúl'].map((x) => `<button class="chip" type="button" data-consulta="${esc(`${x} ${carro.consulta}`)}">${esc(x[0].toUpperCase() + x.slice(1))}</button>`).join('')}</div>
+      <div data-lecciones></div>`;
+    cuerpo.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if ('compartir' in b.dataset) compartirCarro(carro);
+      else if (b.dataset.consulta) { pestana = 'buscar'; busqueda = b.dataset.consulta; limite = POR_PAGINA; location.hash = '#/biblioteca'; }
+      else if (b.dataset.ver) { const [d, n] = b.dataset.ver.split('/').map(Number); abrirVisor(bib.datosListos(), d, n); }
+    });
+    detalle = { id: carro.id, cuerpo, mecanica: montarMecanica(cuerpo.querySelector('[data-mecanica]'), carro) };
+  }
+  const pagina = document.createElement('div');
+  pagina.className = 'page carro-pag';
+  pagina.innerHTML = `
+    <a class="carro-volver" href="#/biblioteca">${icon('chev-l')} Biblioteca</a>
+    <div class="page-head">
+      <div><h1>${esc(carro.nombre)}</h1><p>${esc(carro.lema)}</p></div>
+      <div class="hstack">${botonInicio()}${botonTema()}</div>
+    </div>`;
+  pagina.append(detalle.cuerpo);
+  root.replaceChildren(pagina);
+
+  const lecciones = detalle.cuerpo.querySelector('[data-lecciones]');
+  const pintarLecciones = (datos) => {
+    const suyas = (datos?.decks || []).map((d, k) => [d, k]).filter(([d]) => carro.titulo.test(d.title));
+    lecciones.innerHTML = suyas.length
+      ? `<div class="bib-decks">${suyas.map(([d, k]) => tarjetaDeck(d, k)).join('')}</div>`
+      : '<p class="muted">Todavía no hay presentaciones de este carro.</p>';
+    // Solo los atajos que sí encuentran algo
+    detalle.cuerpo.querySelectorAll('[data-consulta]').forEach((b) => { b.hidden = !datos || !bib.buscar(b.dataset.consulta).completas.length; });
+    conectarImagenes(lecciones);
+  };
+  const datos = bib.datosListos();
+  if (datos) pintarLecciones(datos);
+  else {
+    lecciones.innerHTML = '<p class="muted" role="status">Abriendo tus lecciones…</p>';
+    bib.cargar(repintar).then(pintarLecciones, () => { lecciones.innerHTML = '<p class="muted">No se pudieron abrir las lecciones. Revisa tu conexión a internet.</p>'; });
+  }
+}
+
 // --- Presentaciones ----------------------------------------------------------------------------
+const tarjetaDeck = (d, k) => `
+  <button class="bib-deck" type="button" data-ver="${k}/1">
+    ${hueco(d, 1, '')}
+    <span class="bib-hit-txt"><b>${esc(d.title)}</b><span class="small muted">${plural(d.n, 'diapositiva', 'diapositivas')}</span></span>
+  </button>`;
 function panelPresentaciones(datos) {
   return [...new Set(datos.decks.map((d) => d.course))].map((curso) => `
     <h2 class="bib-sub">${esc(curso)}</h2>
     <div class="bib-decks">
-      ${datos.decks.map((d, k) => (d.course !== curso ? '' : `
-        <button class="bib-deck" type="button" data-ver="${k}/1">
-          ${hueco(d, 1, '')}
-          <span class="bib-hit-txt"><b>${esc(d.title)}</b><span class="small muted">${plural(d.n, 'diapositiva', 'diapositivas')}</span></span>
-        </button>`)).join('')}
+      ${datos.decks.map((d, k) => (d.course !== curso ? '' : tarjetaDeck(d, k))).join('')}
     </div>`).join('');
 }
 

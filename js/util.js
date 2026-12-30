@@ -14,6 +14,9 @@ export function esc(value) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/** Ícono de los <symbol> de la página (index.html o carro.html). */
+export const icon = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
 /** Quita tildes y pasa a minúsculas, para buscar sin importar acentos. */
 export const norm = (s) =>
   String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();

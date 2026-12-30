@@ -4,9 +4,9 @@
 // =============================================================================
 
 import { ETAPAS, CATEGORIAS } from './config.js';
-import { esc, iniciales, colorDe } from './util.js';
+import { esc, iniciales, colorDe, icon } from './util.js';
 
-export const icon = (name, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+export { icon };
 
 export const etapa = (id) => ETAPAS.find((e) => e.id === id) || ETAPAS[0];
 export const categoria = (id) => CATEGORIAS.find((c) => c.id === id) || { id, nombre: 'Otros', icon: 'message', color: 'gray' };

@@ -10,7 +10,7 @@
 // ARCHIVOS y cambia VERSION.
 // =============================================================================
 
-const VERSION = 'v24';
+const VERSION = 'v25';
 const CACHE = `mis-clientes-${VERSION}`;
 
 const ARCHIVOS = [
@@ -35,6 +35,15 @@ const ARCHIVOS = [
   './js/nube.js',
   './js/sincro.js',
   './js/biblioteca.js',
+  './carro.html',
+  './js/carros.js',
+  './js/carro-vista.js',
+  './js/carro-publico.js',
+  './js/compartir-carro.js',
+  './js/modelo3d.js',
+  './js/vendor/three.module.min.js',
+  './js/vendor/three.core.min.js',
+  './js/vendor/qrcode.js',
   './js/views/acceso.js',
   './js/cuaderno.js',
   './js/formato.js',

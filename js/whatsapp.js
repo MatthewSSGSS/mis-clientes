@@ -30,6 +30,10 @@ export function enlace(cliente, texto = '') {
     : `https://wa.me/${n}${texto ? `?text=${t}` : ''}`;
 }
 
+/** Enlace con un texto listo, para elegir a quién enviarlo dentro de WhatsApp. */
+export const enlaceTexto = (texto) =>
+  `${modo() === 'app' ? 'whatsapp://send' : 'https://wa.me/'}?text=${encodeURIComponent(texto)}`;
+
 /** Atributos extra para el <a>: los enlaces web se abren en otra pestaña. */
 export function atributos() {
   return modo() === 'web' ? 'target="_blank" rel="noopener"' : '';

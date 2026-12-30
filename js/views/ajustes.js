@@ -49,6 +49,11 @@ export function render(root) {
             <input id="a-nombre" class="input" value="${esc(a.nombre)}" placeholder="Así firmas tus mensajes" data-nombre autocapitalize="words">
             <span class="hint">Se usa en los mensajes donde aparece {mi_nombre}.</span>
           </div>
+          <div class="field">
+            <label for="a-mi-wa">Tu WhatsApp</label>
+            <input id="a-mi-wa" class="input" type="tel" inputmode="tel" value="${esc(a.miWhatsApp)}" placeholder="300 123 4567" data-mi-wa autocomplete="tel">
+            <span class="hint">Lo ven los clientes cuando les compartes un carro, para que te escriban a ti.</span>
+          </div>
           <div class="field" style="margin:0">
             <label for="a-pais">País (código para WhatsApp)</label>
             <select id="a-pais" class="select" data-pais>
@@ -206,6 +211,7 @@ export function render(root) {
 
   // Perfil (se guarda solo)
   root.querySelector('[data-nombre]').addEventListener('input', debounce((e) => store.actualizarAjustes({ nombre: e.target.value.trim() }), 500));
+  root.querySelector('[data-mi-wa]').addEventListener('input', debounce((e) => store.actualizarAjustes({ miWhatsApp: e.target.value.trim() }), 500));
   root.querySelector('[data-pais]').addEventListener('change', (e) => { store.actualizarAjustes({ codigoPais: e.target.value }); aviso('País actualizado'); });
   root.querySelector('[data-wa]').addEventListener('change', (e) => { store.actualizarAjustes({ abrirWhatsApp: e.target.value }); aviso('Listo'); });
   root.querySelectorAll('[data-tema] button').forEach((b) => b.addEventListener('click', () => store.actualizarAjustes({ tema: b.dataset.v })));

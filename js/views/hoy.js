@@ -102,7 +102,7 @@ export function render(root, { navegar }) {
       ${tieneAcceso() ? `
       <a class="list-item acceso-biblioteca" href="#/biblioteca">
         <span class="icon-badge" data-color="red">${icon('book')}</span>
-        <span class="li-body"><b>Biblioteca Nissan</b><br><span class="small muted">Busca en tus lecciones y comparativos</span></span>
+        <span class="li-body"><b>Biblioteca Nissan</b><br><span class="small muted">Carros en 3D, lecciones y código QR</span></span>
         ${icon('chev-r', 'chev')}
       </a>` : ''}
 
