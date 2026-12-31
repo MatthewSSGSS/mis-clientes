@@ -1,11 +1,14 @@
 // =============================================================================
 // videos.js — Videos de la app. No usa los datos de la app (carro.html lo comparte).
 //   • Fondos: carreteras de Mixkit (licencia gratuita), guardados en video/.
-//   • Un video de cada carro: los oficiales de los canales de Nissan en YouTube.
+//   • Un video de cada carro: SOLO del canal oficial de Nissan Colombia en YouTube
+//     (@NissanColombiaOficial). En otros países cambian la forma y las versiones.
 //     Se muestran con el reproductor de YouTube; nunca se copian al repositorio.
 //
 // Solo carros: `ini` y `fin` (segundos) dejan por fuera las partes donde habla o
 // aparece una persona. Si cambias un video, revisa ese tramo completo.
+// `alto`: grabado con el celular parado · `mudo`: el tramo empieza a mitad de una
+// frase, así que arranca sin sonido · `enfoque`: qué altura de la foto se ve (0–100).
 // =============================================================================
 
 import { esc, icon } from './util.js';
@@ -14,14 +17,18 @@ const YT = 'https://www.youtube-nocookie.com';
 const foto = (id, cual) => `https://i.ytimg.com/vi/${id}/${cual}.jpg`;
 
 export const VIDEOS = {
-  xtrail:     { yt: '51jqzDJjRYw', ini: 25, fin: 36, canal: 'Nissan Australia', foto: foto('51jqzDJjRYw', 'maxresdefault') },
-  qashqai:    { yt: 'bYtd-nChPpM', ini: 0, fin: 13, canal: 'Nissan Australia', foto: foto('bYtd-nChPpM', 'maxresdefault') },
-  pathfinder: { yt: 'wfLsKoXjxsc', ini: 0, fin: 15, canal: 'Nissan México', foto: foto('wfLsKoXjxsc', 'hq1') },
-  kait:       { yt: 'WGPbhn45ejQ', ini: 0, fin: 0, canal: 'Nissan Colombia', foto: foto('WGPbhn45ejQ', 'hq1') },
-  kicks:      { yt: 's3E9J_Kguc4', ini: 0, fin: 29, canal: 'Nissan Argentina', foto: foto('s3E9J_Kguc4', 'hq1') },
-  versa:      { yt: 'K8zmIKniDgQ', ini: 0, fin: 6, canal: 'Nissan Colombia', foto: foto('mYdEVgHZC_Q', 'maxresdefault') },
-  frontier:   { yt: 'AUwtd7plfqQ', ini: 12, fin: 76, canal: 'Nissan Australia', nota: 'En Australia la Frontier se llama Navara.', foto: foto('AUwtd7plfqQ', 'maxresdefault') },
+  xtrail:     { yt: 'i6hEAO0Gebo', ini: 6, fin: 15, alto: true, mudo: true, foto: foto('i6hEAO0Gebo', 'oar3'), enfoque: 60 },
+  qashqai:    { yt: '-7j1evBi3E0', ini: 0, fin: 13, alto: true, nota: 'Grabado en la Costa: sale junto a la Ventana al Mundo, en Barranquilla.', foto: foto('-7j1evBi3E0', 'oar1'), enfoque: 74 },
+  pathfinder: { yt: 'dAAXM8o3Kg0', ini: 1, fin: 33, alto: true, foto: foto('dAAXM8o3Kg0', 'oar1'), enfoque: 70 },
+  kait:       { yt: '-5IUk0Sz5rU', ini: 0, fin: 16, alto: true, foto: foto('-5IUk0Sz5rU', 'oar3'), enfoque: 50 },
+  kicks:      { yt: 'DgvTRoCCI5M', ini: 20, fin: 32, alto: true, mudo: true, foto: foto('DgvTRoCCI5M', 'oar3'), enfoque: 42 },
+  versa:      { yt: 'a_rpJ6_w3Qo', ini: 0, fin: 21, alto: true, foto: foto('98pOq09doeQ', 'oar1'), enfoque: 56 },
+  frontier:   { yt: 'FeAqY-ZDPik', ini: 0, fin: 37, alto: true, foto: foto('FeAqY-ZDPik', 'oar1'), enfoque: 46 },
+  sede:       { yt: 'OlL0vlhhWv8', ini: 0, fin: 39, alto: true, foto: foto('OlL0vlhhWv8', 'oar3'), enfoque: 52 },
 };
+
+/** La vitrina de Barranquilla: va al final de Carros. */
+export const SEDE = { id: 'sede', nombre: 'Nissan en Barranquilla', tipo: 'Vitrina de la sede Prado' };
 
 // --- Fondos en movimiento -----------------------------------------------------------
 export const FONDOS = ['autopista', 'curvas', 'atardecer', 'puente'];
@@ -72,13 +79,13 @@ export function cajaVideo(carro, { grande = false } = {}) {
   const v = VIDEOS[carro.id];
   if (!v) return '';
   return `
-    <figure class="vc ${grande ? 'vc-grande' : ''}" data-video="${carro.id}">
+    <figure class="vc ${grande ? 'vc-grande' : ''} ${v.alto ? 'vc-alto' : ''}" data-video="${carro.id}">
       <button class="vc-tapa" type="button" aria-label="Ver el video de ${esc(carro.nombre)}">
-        <img src="${v.foto}" alt="" loading="lazy" referrerpolicy="no-referrer">
+        <img src="${v.foto}" alt="" loading="lazy" referrerpolicy="no-referrer"${v.enfoque ? ` style="object-position:50% ${v.enfoque}%"` : ''}>
         <span class="vc-play">${icon('play')}</span>
         <span class="vc-txt">Ver el video</span>
       </button>
-      ${grande ? `<figcaption class="hint">Video oficial de ${esc(v.canal)} en YouTube.${v.nota ? ` ${esc(v.nota)}` : ''} Puede mostrar versiones que no se venden en Colombia.</figcaption>` : ''}
+      ${grande ? `<figcaption class="hint">Video oficial de Nissan Colombia.${v.nota ? ` ${esc(v.nota)}` : ''}</figcaption>` : ''}
     </figure>`;
 }
 
@@ -101,6 +108,7 @@ function reproducir(caja, root) {
   const p = new URLSearchParams({ autoplay: 1, playsinline: 1, rel: 0, enablejsapi: 1, origin: location.origin, hl: 'es' });
   if (v.ini) p.set('start', v.ini);
   if (v.fin) p.set('end', v.fin);
+  if (v.mudo) p.set('mute', 1);
   const f = document.createElement('iframe');
   f.src = `${YT}/embed/${v.yt}?${p}`;
   f.title = tapa.getAttribute('aria-label');
@@ -128,4 +136,5 @@ function reproducir(caja, root) {
   f.addEventListener('load', () => f.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 1 }), YT));
   tapa.hidden = true;
   caja.prepend(f);
+  if (v.alto) caja.scrollIntoView({ block: 'center', behavior: 'smooth' }); // al abrirse crece hacia abajo
 }

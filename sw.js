@@ -11,7 +11,7 @@
 // ARCHIVOS y cambia VERSION.
 // =============================================================================
 
-const VERSION = 'v26';
+const VERSION = 'v27';
 const CACHE = `mis-clientes-${VERSION}`;
 
 const ARCHIVOS = [

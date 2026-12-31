@@ -8,7 +8,7 @@
 import { CARROS, carroDe, silueta } from '../carros.js';
 import { destacados, boton3dOficial, fichaCarro, montarMecanica } from '../carro-vista.js';
 import { compartirCarro } from '../compartir-carro.js';
-import { cajaVideo, conectarCajas } from '../videos.js';
+import { cajaVideo, conectarCajas, SEDE } from '../videos.js';
 import { tieneAcceso } from '../biblioteca.js';
 import { ponerLecciones } from './biblioteca.js';
 import { FOTOS } from '../config.js';
@@ -39,6 +39,10 @@ function pintarVitrina(root) {
               </div>
             </div>
           </article>`).join('')}
+        <article class="vit">
+          ${cajaVideo(SEDE)}
+          <div class="vit-txt"><div><h2>${esc(SEDE.nombre)}</h2><p class="small muted">${esc(SEDE.tipo)}</p></div></div>
+        </article>
       </div>
     </div>`;
   conectarCajas(root);

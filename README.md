@@ -14,7 +14,7 @@ Hice esta app para mi mamá, que vende carros y llevaba sus clientes en un cuade
 - **Mensajes de WhatsApp:** abre el chat con el texto ya escrito y la persona toca "Enviar". No automatiza la cuenta, así el número no corre riesgo de bloqueo.
 - **Del cuaderno a la app:** lee fotos de las hojas con IA y las convierte en una tabla para revisar. También recibe Excel, Word, PDF y contactos.
 - **Citas:** pruebas de manejo, visitas y entregas.
-- **Carros en video y en 3D:** el video oficial de cada carro, su mecánica en 3D, la ficha y un código QR para el cliente.
+- **Carros en video y en 3D:** el video de Nissan Colombia de cada carro, su mecánica en 3D, la ficha y un código QR para el cliente.
 - **Un solo buscador:** clientes, citas, mensajes, carros y acciones, siempre en el mismo orden.
 - **Lecciones para practicar:** seis ejercicios con personas inventadas, tocando la pantalla.
 - **Celular y computador:** se instala desde el navegador y también abre sin internet.
@@ -106,7 +106,7 @@ cal/                  Eventos .ics del recordatorio diario (generados por tools/
 | Una pantalla nueva | `js/views/<nombre>.js` con `export function render(root, ctx)`, registrarla en `RUTAS` de `js/main.js` y agregar el link en `index.html` |
 | Una acción en el Menú y en el buscador | `atajos()` en `js/atajos.js` |
 | Una lección para practicar | `LECCIONES` en `js/tutorial.js` |
-| Cambiar el video de un carro | `VIDEOS` en `js/videos.js` (video oficial de Nissan; `ini` y `fin` dejan por fuera las partes con personas) |
+| Cambiar el video de un carro | `VIDEOS` en `js/videos.js` (solo del canal de Nissan Colombia; `ini` y `fin` dejan por fuera las partes con personas) |
 | El color de la app | `--luz` y `--honda` al inicio de `styles.css` |
 | Un ícono | Un `<symbol id="i-nombre">` en `index.html` (estilo [Lucide](https://lucide.dev)), y luego `icon('nombre')` |
 | Colores | Variables en `:root` de `styles.css` (y su versión oscura) |
@@ -152,4 +152,4 @@ Al abrir la app, los datos viejos se actualizan solos. Las copias de seguridad v
 
 Todas las fotos son de [Unsplash](https://unsplash.com) (licencia libre, uso comercial permitido): Nissan Qashqai, Xterra, Navara, Frontier, GT-R y un volante Nissan.
 
-Los fondos en movimiento son de [Mixkit](https://mixkit.co) (Stock Video Free License). El video de cada carro es el oficial de Nissan en YouTube: se muestra con el reproductor de YouTube y no se copia al repositorio.
+Los fondos en movimiento son de [Mixkit](https://mixkit.co) (Stock Video Free License). El video de cada carro es del canal oficial de Nissan Colombia en YouTube: se muestra con el reproductor de YouTube y no se copia al repositorio.

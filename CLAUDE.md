@@ -9,7 +9,7 @@ App web estática ("Mis Clientes") para seguimiento de clientes de una vendedora
 - `privado/` tiene secretos y está en `.gitignore`: nunca subirlo ni mostrar su contenido.
 - **Biblioteca Nissan** (`js/biblioteca.js`): material de capacitación con reproducción prohibida. El repositorio es público: nunca subir diapositivas, sus textos ni correos autorizados. Vive en Supabase Storage (`supabase/biblioteca.sql`).
 - **Carros** (`js/carros.js`, `carro.html`): lo ve cualquiera con el QR. Cifras solo de los catálogos públicos de nissan.com.co (actualizar `REVISADO`), nunca de las diapositivas. `carro.html` no puede importar `store.js` ni `ui.js`: no toca los datos de la app.
-- **Videos** (`js/videos.js`): los de los carros son oficiales de Nissan y solo se incrustan con YouTube, nunca se descargan al repositorio. Solo carros: revisar cuadro por cuadro que el tramo `ini`–`fin` no muestre personas. Los fondos de `video/` deben tener licencia libre y pesar menos de 1 MB.
+- **Videos** (`js/videos.js`): los de los carros son solo del canal oficial de Nissan Colombia (`@NissanColombiaOficial`), no de otros países: la usuaria vende en Barranquilla y afuera cambian la forma y las versiones. Solo se incrustan con YouTube, nunca se descargan al repositorio. Solo carros: revisar cuadro por cuadro que el tramo `ini`–`fin` no muestre personas. Los fondos de `video/` deben tener licencia libre y pesar menos de 1 MB.
 - **WhatsApp solo por enlaces** (`whatsapp://send` en móvil, `wa.me` en escritorio). No usar APIs no oficiales que automaticen la cuenta (riesgo de bloqueo del número).
 - **Gratis.** Nada que requiera pago.
 - Textos de la interfaz y comentarios del código **en español** (es-CO, tuteo). Nombres de funciones y variables en español, como el resto del código.
