@@ -13,12 +13,13 @@
 
 import { icon, avatar } from './ui.js';
 import { CARROS, silueta } from './carros.js';
-import { esc } from './util.js';
+import { esc, esDemo } from './util.js';
 
-const CLAVE = 'misclientes:tutorial';
-export const terminadas = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || []; } catch { return []; } };
+const CLAVE = esDemo ? 'misclientes:tutorial-demo' : 'misclientes:tutorial';
+const guardado = () => (esDemo ? sessionStorage : localStorage); // en la vista previa, solo mientras está abierta
+export const terminadas = () => { try { return JSON.parse(guardado().getItem(CLAVE)) || []; } catch { return []; } };
 function guardarTerminada(id) {
-  try { localStorage.setItem(CLAVE, JSON.stringify([...new Set([...terminadas(), id])])); } catch { /* sin espacio: no importa */ }
+  try { guardado().setItem(CLAVE, JSON.stringify([...new Set([...terminadas(), id])])); } catch { /* sin espacio: no importa */ }
 }
 
 // --- Piezas de las pantallas de práctica -----------------------------------------------

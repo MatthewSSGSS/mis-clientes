@@ -30,7 +30,7 @@ import * as nube from './nube.js';
 import * as bib from './biblioteca.js';
 import { mostrarAcceso, pedirNuevaContrasena, preguntarImportar } from './views/acceso.js';
 import { hojaAbierta, cerrarHoja, aviso, icon, temaOscuro, confirmar } from './ui.js';
-import { hoy as fechaHoy, primerNombre } from './util.js';
+import { hoy as fechaHoy, primerNombre, esDemo } from './util.js';
 
 const RUTAS = {
   hoy:      { vista: hoy,      nav: 'hoy' },
@@ -89,7 +89,7 @@ function render() {
   else { window.scrollTo(0, 0); rutaActual = ruta.clave; }
   renderPendiente = false;
   const pendientes = store.clientes().length ? pendientesHoy() : [];
-  actualizarInsignia(pendientes.length);
+  if (!esDemo) actualizarInsignia(pendientes.length); // el número del ícono es el de los clientes reales
   pintarTarjetaMenu(pendientes);
 }
 
@@ -212,7 +212,8 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 // Cerrar sesión (menú lateral en computador; en celular está en Ajustes)
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-cerrar-sesion]')) return;
-  if (nube.enCuenta()) cerrarSesionCuenta();
+  if (esDemo) location.replace(location.pathname);
+  else if (nube.enCuenta()) cerrarSesionCuenta();
   else cerrarSesion(() => render());
 });
 
@@ -266,6 +267,12 @@ function iniciarLocal() {
 async function arrancar() {
   aplicarTema();
   navegaciones = 1;
+  if (esDemo) { // vista previa: no toca cuentas ni datos de este equipo
+    const { iniciarDemo } = await import('./demo.js');
+    iniciado = true;
+    iniciarDemo();
+    return;
+  }
   if (!nube.disponible()) { iniciarLocal(); return; }
 
   let recuperando = /type=recovery/.test(location.hash);

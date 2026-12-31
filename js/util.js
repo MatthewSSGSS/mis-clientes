@@ -165,6 +165,8 @@ const ua = navigator.userAgent || '';
 export const esIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const esAndroid = /Android/i.test(ua);
 export const esMovil = esIOS || esAndroid || /Mobi/i.test(ua);
+/** Vista previa con personas inventadas (…/?demo): nada se lee ni se guarda en el equipo (demo.js). */
+export const esDemo = new URLSearchParams(location.search).has('demo');
 export const esInstalada = () =>
   window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 

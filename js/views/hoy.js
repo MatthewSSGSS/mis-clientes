@@ -32,6 +32,7 @@ import {
 import {
   esc, hoy, saludo, fechaLarga, relativo, cuando, primerNombre, plural, nombreMes, sumarDias,
   esIOS, esMovil, esInstalada, diasEntre, fechaStr,
+  esDemo,
 } from '../util.js';
 
 let verTodosProximos = false;
@@ -545,6 +546,7 @@ const avisoGuardado = () => (store.almacenamientoOK ? '' : `
     Tu navegador está bloqueando el almacenamiento (¿modo incógnito?). Abre la app en una ventana normal.</div></div>`);
 
 function avisos(a, clientes, mostrarPasos) {
+  if (esDemo) return '';
   const out = [];
   // Si está la tarjeta de primeros pasos, ella ya recuerda instalar la app
   if (esMovil && !esInstalada() && !mostrarPasos) {

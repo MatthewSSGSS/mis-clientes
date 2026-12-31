@@ -2,7 +2,9 @@
 
 Hice esta app para mi mamá, que vende carros y llevaba sus clientes en un cuaderno. Guarda los clientes, le recuerda a quién escribirle cada día y le deja el mensaje de WhatsApp listo para enviar.
 
-**[Abrir la app](https://matthewssgss.github.io/mis-clientes/)** (para verla rápido, toca "Usar sin cuenta")
+**[Ver la vista previa](https://matthewssgss.github.io/mis-clientes/?demo)** · [Abrir la app](https://matthewssgss.github.io/mis-clientes/)
+
+La vista previa es la app completa con personas inventadas y un recorrido de ocho pasos. No pide cuenta, no envía nada y no guarda datos.
 
 ![Inicio, clientes y mensajes en el celular](imagenes/pantallas.png)
 
@@ -24,7 +26,7 @@ Hice esta app para mi mamá, que vende carros y llevaba sus clientes en un cuade
 
 HTML, CSS y JavaScript, sin frameworks. Supabase para las cuentas, la base de datos y los avisos. GitHub Pages para publicarla.
 
-**In English:** a client follow-up app I built for my mother, a car salesperson. It reminds her who to contact each day, prepares the WhatsApp message and turns photos of her paper notebook into client records.
+**In English:** ([live preview](https://matthewssgss.github.io/mis-clientes/?demo), in Spanish) a client follow-up app I built for my mother, a car salesperson. It reminds her who to contact each day, prepares the WhatsApp message and turns photos of her paper notebook into client records.
 
 ---
 
@@ -88,6 +90,7 @@ cal/                  Eventos .ics del recordatorio diario (generados por tools/
   atajos.js           ⭐ Todo lo que se puede hacer (con esto se arman el Menú y el buscador)
   buscar.js           Buscador de toda la app
   tutorial.js         Lecciones para practicar con personas inventadas
+  demo.js             Vista previa (?demo): la app con datos inventados y un recorrido
   videos.js           Fondos en movimiento y el video de cada carro
   main.js             Arranque y navegación (rutas con #)
   views/              Una pantalla por archivo: hoy, clientes, ficha, mensajes, carros, biblioteca, aprender, menu, ajustes, bienvenida, acceso
@@ -106,6 +109,7 @@ cal/                  Eventos .ics del recordatorio diario (generados por tools/
 | Una pantalla nueva | `js/views/<nombre>.js` con `export function render(root, ctx)`, registrarla en `RUTAS` de `js/main.js` y agregar el link en `index.html` |
 | Una acción en el Menú y en el buscador | `atajos()` en `js/atajos.js` |
 | Una lección para practicar | `LECCIONES` en `js/tutorial.js` |
+| Un paso del recorrido o los datos de la vista previa | `PASOS` y `datosInventados()` en `js/demo.js` |
 | Cambiar el video de un carro | `VIDEOS` en `js/videos.js` (solo del canal de Nissan Colombia; `ini` y `fin` dejan por fuera las partes con personas) |
 | El color de la app | `--luz` y `--honda` al inicio de `styles.css` |
 | Un ícono | Un `<symbol id="i-nombre">` en `index.html` (estilo [Lucide](https://lucide.dev)), y luego `icon('nombre')` |

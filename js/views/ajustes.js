@@ -20,7 +20,7 @@ import * as nube from '../nube.js';
 import { pedirNuevaContrasena } from './acceso.js';
 import { horaBonita, HORAS } from '../recordatorios.js';
 import { icon, abrirHoja, cerrarHoja, confirmar, aviso, categoria, avatar, cabecera } from '../ui.js';
-import { esc, cuando, plural, esIOS, esAndroid, esInstalada, debounce } from '../util.js';
+import { esc, cuando, plural, esIOS, esAndroid, esInstalada, esDemo, debounce } from '../util.js';
 
 export function render(root) {
   const a = store.ajustes();
@@ -264,7 +264,7 @@ function textoEstado() {
 }
 
 function grupoCuenta() {
-  if (!nube.disponible()) return '';
+  if (!nube.disponible() || esDemo) return '';
   if (!nube.enCuenta()) {
     return `
       <div class="settings-group">

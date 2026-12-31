@@ -74,6 +74,7 @@ export function mostrarAcceso({ modoInicial = 'entrar', mensaje = '' } = {}) {
             ${modo === 'recuperar' ? '<button type="button" class="link-claro" data-modo="entrar">Volver a iniciar sesión</button>' : ''}
           </div>
           <div class="acceso-local">
+            <a class="btn btn-glass btn-lg btn-block" href="?demo">${icon('play')} Vista previa: mira cómo funciona</a>
             <button type="button" class="link-claro" data-local>Usar sin cuenta (solo en este equipo)</button>
           </div>
         </div>`;

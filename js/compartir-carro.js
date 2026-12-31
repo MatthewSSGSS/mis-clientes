@@ -7,7 +7,7 @@
 
 import * as store from './store.js';
 import { abrirHoja, cerrarHoja, aviso } from './ui.js';
-import { esc, icon, telefonoInternacional, telefonoBonito } from './util.js';
+import { esc, icon, telefonoInternacional, telefonoBonito, esDemo } from './util.js';
 import { enlaceTexto, atributos } from './whatsapp.js';
 
 const miNumero = () => { const a = store.ajustes(); return telefonoInternacional(a.miWhatsApp, a.codigoPais); };
@@ -19,7 +19,7 @@ export function enlaceCarro(carro) {
   const q = new URLSearchParams({ c: carro.id });
   const nombre = store.ajustes().nombre.trim().slice(0, 40);
   if (nombre) q.set('n', nombre);
-  if (sirve(miNumero())) q.set('t', miNumero());
+  if (sirve(miNumero()) && !esDemo) q.set('t', miNumero());
   url.hash = q.toString();
   return url.href;
 }

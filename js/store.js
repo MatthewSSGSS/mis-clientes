@@ -17,7 +17,7 @@
 // =============================================================================
 
 import { PLANTILLAS_POR_DEFECTO, REGLAS_POR_DEFECTO, MODELOS_POR_DEFECTO, FORMATO_CUADERNO } from './config.js';
-import { uid } from './util.js';
+import { uid, esDemo } from './util.js';
 
 export const CLAVE_LOCAL = 'misclientes:datos';
 export const claveCuenta = (idUsuario) => `misclientes:cuenta:${idUsuario}`;
@@ -207,6 +207,7 @@ export function borrarClave(clave) {
 }
 
 function leer() {
+  if (esDemo) return datosVacios(); // la vista previa no lee los datos del equipo
   try {
     localStorage.getItem(CLAVE); // ¿hay acceso al almacenamiento?
   } catch {
@@ -217,6 +218,7 @@ function leer() {
 }
 
 function escribir() {
+  if (esDemo) return; // ni los guarda: todo queda en memoria
   try {
     localStorage.setItem(CLAVE, JSON.stringify(datos));
     almacenamientoOK = true;
@@ -235,7 +237,7 @@ navigator.storage?.persist?.().catch(() => {});
 
 // Si la app está abierta en dos pestañas, mantenerlas sincronizadas
 window.addEventListener('storage', (e) => {
-  if (e.key === CLAVE) { datos = leer(); notificar({ origen: 'otra-pestana' }); }
+  if (e.key === CLAVE && !esDemo) { datos = leer(); notificar({ origen: 'otra-pestana' }); }
 });
 
 /** Cambia de dónde se leen y guardan los datos (modo local o una cuenta). */
@@ -576,7 +578,7 @@ export function borrarTodo() {
 
 /** Borra absolutamente todo de este dispositivo (vuelve a la bienvenida). */
 export function reiniciar() {
-  borrarClave(CLAVE);
+  if (!esDemo) borrarClave(CLAVE);
   datos = datosVacios();
   notificar({ origen: 'almacen' });
 }

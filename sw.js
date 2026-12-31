@@ -11,7 +11,7 @@
 // ARCHIVOS y cambia VERSION.
 // =============================================================================
 
-const VERSION = 'v27';
+const VERSION = 'v28';
 const CACHE = `mis-clientes-${VERSION}`;
 
 const ARCHIVOS = [
@@ -63,6 +63,7 @@ const ARCHIVOS = [
   './js/atajos.js',
   './js/buscar.js',
   './js/tutorial.js',
+  './js/demo.js',
   './js/videos.js',
   './video/autopista.jpg',
   './video/curvas.jpg',
